@@ -388,7 +388,7 @@ func _plan_evidence() -> void:
 		var options = npc.get("cover_ups", [])
 		if typeof(options) != TYPE_ARRAY or options.is_empty():
 			continue
-		var index := randi() % options.size()
+		var index: int = randi() % options.size()
 		var c: Dictionary = options[index]
 		var slot := GameData.SLOT_IDS.find(str(c.get("slot", "")))
 		if slot < 0:
