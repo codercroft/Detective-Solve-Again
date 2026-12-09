@@ -6,6 +6,9 @@ extends Node
 const LOCATIONS_PATH := "res://data/locations.json"
 const NPC_DIR := "res://data/npcs/"
 
+## Where the murder happened (a location id in locations.json).
+const MURDER_LOCATION := "lab"
+
 ## The 16 time slots, in order.
 const SLOT_IDS: Array[String] = [
 	"thu_morning", "thu_noon", "thu_afternoon", "thu_evening", "thu_night",
@@ -99,6 +102,8 @@ func _load_locations() -> void:
 			_err("locations.json", "Location id \"%s\" appears more than once." % loc["id"])
 			continue
 		_locations[loc["id"]] = loc["name"]
+	if not _locations.has(MURDER_LOCATION):
+		_err("locations.json", "Missing the murder-scene location \"%s\"." % MURDER_LOCATION)
 
 
 func _load_npcs() -> void:
@@ -170,6 +175,14 @@ func _validate_npc(data) -> Array[String]:
 			p.append("\"wednesday_alibi\" is missing \"%s\"." % key)
 		else:
 			_check_location(p, data["wednesday_alibi"][key], "wednesday_alibi \"%s\"" % key)
+	# Alibi sanity: only culprits were at the murder scene, and a lie must differ from the truth.
+	var alibi: Dictionary = data["wednesday_alibi"]
+	if alibi.get("true") == MURDER_LOCATION:
+		p.append("wednesday_alibi \"true\" can't be \"%s\" (the murder scene - only culprits were there)." % MURDER_LOCATION)
+	if alibi.get("lie") == MURDER_LOCATION:
+		p.append("wednesday_alibi \"lie\" can't be \"%s\" (that would be the truth for a culprit)." % MURDER_LOCATION)
+	if alibi.has("true") and alibi.get("true") == alibi.get("lie"):
+		p.append("wednesday_alibi \"true\" and \"lie\" are the same place; the lie must be different.")
 	return p
 
 

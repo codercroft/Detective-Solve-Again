@@ -33,8 +33,8 @@
 		"sun_morning": "newsstand"
 	},
 	"wednesday_alibi": {
-		"true": "lab",
-		"lie": "bar"
+		"true": "bar",
+		"lie": "laneway"
 	},
 	"cover_ups": [],
 	"dialogue": []
