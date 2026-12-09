@@ -1,0 +1,41 @@
+{
+	"id": "bartender",
+	"name": "Rosa the Bartender",
+	"home": "bar",
+	"objects": [
+		{
+			"id": "guest_book",
+			"name": "Guest Book",
+			"home": "bar"
+		},
+		{
+			"id": "flask",
+			"name": "Silver Flask",
+			"home": "bar"
+		}
+	],
+	"routine": {
+		"thu_morning": "newsstand",
+		"thu_noon": "bar",
+		"thu_afternoon": "bar",
+		"thu_evening": "bar",
+		"thu_night": "bar",
+		"fri_morning": "bar",
+		"fri_noon": "bar",
+		"fri_afternoon": "bar",
+		"fri_evening": "bar",
+		"fri_night": "bar",
+		"sat_morning": "newsstand",
+		"sat_noon": "bar",
+		"sat_afternoon": "bar",
+		"sat_evening": "bar",
+		"sat_night": "bar",
+		"sun_morning": "newsstand"
+	},
+	"wednesday_alibi": {
+		"true": "lab",
+		"lie": "bar"
+	},
+	"cover_ups": [],
+	"dialogue": []
+}

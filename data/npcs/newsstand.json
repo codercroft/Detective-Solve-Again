@@ -1,0 +1,36 @@
+{
+	"id": "newsstand",
+	"name": "Nell the Newsagent",
+	"home": "newsstand",
+	"objects": [
+		{
+			"id": "ledger",
+			"name": "Sales Ledger",
+			"home": "newsstand"
+		}
+	],
+	"routine": {
+		"thu_morning": "newsstand",
+		"thu_noon": "newsstand",
+		"thu_afternoon": "newsstand",
+		"thu_evening": "bar",
+		"thu_night": "newsstand",
+		"fri_morning": "newsstand",
+		"fri_noon": "newsstand",
+		"fri_afternoon": "laneway",
+		"fri_evening": "bar",
+		"fri_night": "newsstand",
+		"sat_morning": "newsstand",
+		"sat_noon": "newsstand",
+		"sat_afternoon": "newsstand",
+		"sat_evening": "bar",
+		"sat_night": "laneway",
+		"sun_morning": "newsstand"
+	},
+	"wednesday_alibi": {
+		"true": "laneway",
+		"lie": "newsstand"
+	},
+	"cover_ups": [],
+	"dialogue": []
+}

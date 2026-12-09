@@ -1,0 +1,36 @@
+{
+	"id": "janitor",
+	"name": "Ivan the Janitor",
+	"home": "lab",
+	"objects": [
+		{
+			"id": "keycard",
+			"name": "Master Keycard",
+			"home": "lab"
+		}
+	],
+	"routine": {
+		"thu_morning": "lab",
+		"thu_noon": "lab",
+		"thu_afternoon": "laneway",
+		"thu_evening": "bar",
+		"thu_night": "lab",
+		"fri_morning": "lab",
+		"fri_noon": "lab",
+		"fri_afternoon": "lab",
+		"fri_evening": "laneway",
+		"fri_night": "lab",
+		"sat_morning": "lab",
+		"sat_noon": "laneway",
+		"sat_afternoon": "lab",
+		"sat_evening": "bar",
+		"sat_night": "laneway",
+		"sun_morning": "lab"
+	},
+	"wednesday_alibi": {
+		"true": "laneway",
+		"lie": "lab"
+	},
+	"cover_ups": [],
+	"dialogue": []
+}

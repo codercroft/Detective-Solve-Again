@@ -1,0 +1,25 @@
+# Godot 4 
+.godot/
+.import/
+
+# Exports
+export/
+export.cfg
+export_presets.cfg
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+
+# Mono / misc
+.mono/
+data_*/
+mono_crash.*.json
+*.translation
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

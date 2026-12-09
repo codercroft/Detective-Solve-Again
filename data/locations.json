@@ -1,0 +1,24 @@
+{
+	"locations": [
+		{
+			"id": "butcher_shop",
+			"name": "Butcher Shop"
+		},
+		{
+			"id": "newsstand",
+			"name": "Newsstand"
+		},
+		{
+			"id": "bar",
+			"name": "Bar"
+		},
+		{
+			"id": "lab",
+			"name": "Lab"
+		},
+		{
+			"id": "laneway",
+			"name": "Laneway"
+		}
+	]
+}

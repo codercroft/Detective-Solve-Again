@@ -1,0 +1,41 @@
+{
+	"id": "butcher",
+	"name": "Gus the Butcher",
+	"home": "butcher_shop",
+	"objects": [
+		{
+			"id": "cleaver",
+			"name": "Meat Cleaver",
+			"home": "butcher_shop"
+		},
+		{
+			"id": "apron",
+			"name": "Bloodied Apron",
+			"home": "butcher_shop"
+		}
+	],
+	"routine": {
+		"thu_morning": "butcher_shop",
+		"thu_noon": "butcher_shop",
+		"thu_afternoon": "butcher_shop",
+		"thu_evening": "bar",
+		"thu_night": "butcher_shop",
+		"fri_morning": "butcher_shop",
+		"fri_noon": "butcher_shop",
+		"fri_afternoon": "butcher_shop",
+		"fri_evening": "butcher_shop",
+		"fri_night": "butcher_shop",
+		"sat_morning": "butcher_shop",
+		"sat_noon": "butcher_shop",
+		"sat_afternoon": "laneway",
+		"sat_evening": "bar",
+		"sat_night": "butcher_shop",
+		"sun_morning": "butcher_shop"
+	},
+	"wednesday_alibi": {
+		"true": "bar",
+		"lie": "butcher_shop"
+	},
+	"cover_ups": [],
+	"dialogue": []
+}
