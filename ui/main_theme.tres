@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=14 format=3]
+[gd_resource type="Theme" load_steps=15 format=3]
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 bg_color = Color(0.2, 0.23, 0.31, 1)
@@ -102,6 +102,17 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="bubble"]
+bg_color = Color(0.95, 0.95, 0.98, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
 [resource]
 default_font_size = 18
 Button/colors/font_color = Color(0.93, 0.94, 0.97, 1)
@@ -137,3 +148,8 @@ MarkerPanel/styles/panel = SubResource("marker")
 SlotPips/colors/current = Color(0.93, 0.7, 0.25, 1)
 SlotPips/colors/future = Color(0.2, 0.23, 0.31, 1)
 SlotPips/colors/past = Color(0.45, 0.5, 0.6, 1)
+Bubble/base_type = &"PanelContainer"
+Bubble/styles/panel = SubResource("bubble")
+BubbleLabel/base_type = &"Label"
+BubbleLabel/colors/font_color = Color(0.1, 0.1, 0.15, 1)
+BubbleLabel/font_sizes/font_size = 14

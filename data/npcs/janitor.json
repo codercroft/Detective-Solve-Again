@@ -33,5 +33,166 @@
 		"lie": "bar"
 	},
 	"cover_ups": [],
-	"dialogue": []
+	"dialogue": {
+		"greetings": {
+			"morning": [
+				{
+					"text": "Morning. Floors aren't going to mop themselves.",
+					"tag": "both"
+				},
+				{
+					"text": "Mind the wet patch. Always a wet patch.",
+					"tag": "both"
+				}
+			],
+			"noon": [
+				{
+					"text": "Noon. Break time, if anyone remembers me.",
+					"tag": "both"
+				},
+				{
+					"text": "Lunch? Ha. I eat standing up.",
+					"tag": "both"
+				}
+			],
+			"afternoon": [
+				{
+					"text": "Afternoon. Nobody notices the janitor until something spills.",
+					"tag": "both"
+				},
+				{
+					"text": "Afternoon. Don't step on the clean bit.",
+					"tag": "both"
+				}
+			],
+			"evening": [
+				{
+					"text": "Evening. Shift's long, pay's short.",
+					"tag": "both"
+				},
+				{
+					"text": "Evening. Everyone's leaving, and I'm just starting.",
+					"tag": "both"
+				}
+			],
+			"night": [
+				{
+					"text": "Night. When the building finally talks to me.",
+					"tag": "both"
+				},
+				{
+					"text": "Late. I'm used to it.",
+					"tag": "both"
+				}
+			]
+		},
+		"idle": [
+			{
+				"text": "Somebody tracked mud in. Again.",
+				"tag": "both"
+			},
+			{
+				"text": "Nobody ever thanks the guy with the keys.",
+				"tag": "both"
+			},
+			{
+				"text": "Bleach smell never really leaves your hands.",
+				"tag": "both"
+			},
+			{
+				"text": "Lab coats stain worse than you'd think.",
+				"tag": "both"
+			}
+		],
+		"victim": [
+			{
+				"text": "Cut my hours last month. Called it efficiency.",
+				"tag": "both"
+			},
+			{
+				"text": "Never once said hello. Knew every lab coat, though.",
+				"tag": "both"
+			},
+			{
+				"text": "I'm sorry for the family. Not for the director.",
+				"tag": "innocent"
+			},
+			{
+				"text": "I cleaned his office. That's all I know.",
+				"tag": "guilty"
+			}
+		],
+		"where": [
+			{
+				"text": "I was at {location}. Working, as usual.",
+				"tag": "both"
+			},
+			{
+				"text": "{location}. Long night, same as any other.",
+				"tag": "both"
+			},
+			{
+				"text": "At {location}. My feet still remember it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{location}. Can we move on from this?",
+				"tag": "guilty"
+			}
+		],
+		"where_with": [
+			{
+				"text": "{location}, with {names}. We shared a thermos.",
+				"tag": "both"
+			},
+			{
+				"text": "Me and {names}. {location}. Nothing exciting.",
+				"tag": "both"
+			},
+			{
+				"text": "{names} was with me at {location}. Honest.",
+				"tag": "guilty"
+			},
+			{
+				"text": "We were at {location}, with {names}. Why the interest?",
+				"tag": "guilty"
+			}
+		],
+		"who": [
+			{
+				"text": "I saw {names}. People forget the janitor sees all.",
+				"tag": "both"
+			},
+			{
+				"text": "{names}. Nobody else came through.",
+				"tag": "both"
+			},
+			{
+				"text": "Just {names}, I think. My eyes aren't great.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{names}. Others, maybe. It was dark.",
+				"tag": "guilty"
+			}
+		],
+		"nobody": [
+			{
+				"text": "Nobody. Dead quiet.",
+				"tag": "both"
+			},
+			{
+				"text": "No one came by.",
+				"tag": "both"
+			},
+			{
+				"text": "Not a soul. I'd have said hello.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Nobody. I keep my head down.",
+				"tag": "guilty"
+			}
+		]
+	}
 }

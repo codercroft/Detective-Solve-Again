@@ -5,10 +5,11 @@ extends RefCounted
 ## ALL game rules live here; the UI scripts just call these functions.
 
 ## The questions the player can ask (id -> button text).
-const QUESTION_IDS: Array[String] = ["where", "who"]
+const QUESTION_IDS: Array[String] = ["where", "who", "victim"]
 const QUESTIONS := {
 	"where": "Where were you Wednesday night?",
 	"who": "Who did you see Wednesday night?",
+	"victim": "What did you think of the victim?",
 }
 const DAY_NAMES := {"wed": "Wednesday", "thu": "Thursday", "fri": "Friday", "sat": "Saturday", "sun": "Sunday"}
 
@@ -104,7 +105,14 @@ func ask(npc_id: String, question_id: String) -> String:
 		return ""
 	asked[npc_id + "|" + question_id] = true
 	var mentions: Array[String] = []  # other NPCs named in the answer
-	var answer := _answer_where(npc_id, mentions) if question_id == "where" else _answer_who(npc_id, mentions)
+	var answer: String
+	match question_id:
+		"where":
+			answer = _answer_where(npc_id, mentions)
+		"who":
+			answer = _answer_who(npc_id, mentions)
+		_:
+			answer = _say(npc_id, "victim", "I have nothing to say about the director.")
 	var involved: Array[String] = [npc_id]
 	for id in mentions:
 		if not involved.has(id):
@@ -246,18 +254,16 @@ func _other_culprit(npc_id: String) -> String:
 # Q1. Innocents tell the truth. Culprits give the fake alibi.
 # With two culprits both use the FIRST culprit's lie and say they were together.
 # Any NPC named in the answer is added to `mentions`.
+# The wording is picked from the NPC's dialogue data (see _say).
 func _answer_where(npc_id: String, mentions: Array[String]) -> String:
-	var place: String
-	if is_culprit(npc_id):
-		var lie := str(GameData.get_npc(culprits[0])["wednesday_alibi"]["lie"])
-		place = GameData.get_location_name(lie).to_lower()
-		var partner := _other_culprit(npc_id)
-		if partner != "":
-			mentions.append(partner)
-			return "I was at the %s, with %s." % [place, npc_name(partner)]
-	else:
-		place = GameData.get_location_name(_truth_location(npc_id)).to_lower()
-	return "I was at the %s." % place
+	if not is_culprit(npc_id):
+		return _say(npc_id, "where", "I was at {location}.", _the_place(_truth_location(npc_id)))
+	var lie := str(GameData.get_npc(culprits[0])["wednesday_alibi"]["lie"])
+	var partner := _other_culprit(npc_id)
+	if partner == "":
+		return _say(npc_id, "where", "I was at {location}.", _the_place(lie))
+	mentions.append(partner)
+	return _say(npc_id, "where_with", "I was at {location}, with {names}.", _the_place(lie), npc_name(partner))
 
 
 # Q2. Innocents name who really shared their location. Culprits name only
@@ -266,9 +272,9 @@ func _answer_who(npc_id: String, mentions: Array[String]) -> String:
 	if is_culprit(npc_id):
 		var partner := _other_culprit(npc_id)
 		if partner == "":
-			return "Nobody, really."
+			return _say(npc_id, "nobody", "Nobody, really.")
 		mentions.append(partner)
-		return "I saw %s." % npc_name(partner)
+		return _say(npc_id, "who", "I saw {names}.", "", npc_name(partner))
 	var seen: Array[String] = []
 	for npc in GameData.get_all_npcs():
 		var other: String = npc["id"]
@@ -276,8 +282,61 @@ func _answer_who(npc_id: String, mentions: Array[String]) -> String:
 			seen.append(npc_name(other))
 			mentions.append(other)
 	if seen.is_empty():
-		return "Nobody, it was quiet."
-	return "I saw %s." % _join_names(seen)
+		return _say(npc_id, "nobody", "Nobody, it was quiet.")
+	return _say(npc_id, "who", "I saw {names}.", "", _join_names(seen))
+
+
+# ---------- Private: dialogue wording ----------
+
+# "the bar", "the butcher shop" ... (what {location} turns into)
+func _the_place(location_id: String) -> String:
+	return "the " + GameData.get_location_name(location_id).to_lower()
+
+
+# The NPC's dialogue section (empty if they have none).
+func _dialogue(npc_id: String) -> Dictionary:
+	var d = GameData.get_npc(npc_id).get("dialogue", {})
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+# One random line from the NPC's pool (e.g. "where"), with {location} / {names}
+# filled in. Falls back to `fallback` if the pool is empty.
+func _say(npc_id: String, pool: String, fallback: String, location: String = "", names: String = "") -> String:
+	var line := _pick_line(npc_id, _dialogue(npc_id).get(pool, []), fallback)
+	return line.replace("{location}", location).replace("{names}", names)
+
+
+# Picks a random line the NPC may say: tag "both", or the tag matching whether
+# they're a culprit ("guilty") or not ("innocent"). `exclude` avoids repeating a line.
+func _pick_line(npc_id: String, pool, fallback: String, exclude: String = "") -> String:
+	if typeof(pool) != TYPE_ARRAY:
+		return fallback
+	var tag := "guilty" if is_culprit(npc_id) else "innocent"
+	var choices: Array[String] = []
+	for entry in pool:
+		if typeof(entry) == TYPE_DICTIONARY and entry.has("text"):
+			var entry_tag := str(entry.get("tag", "both"))
+			if entry_tag == "both" or entry_tag == tag:
+				choices.append(str(entry["text"]))
+	if choices.is_empty():
+		return fallback
+	if exclude != "" and choices.size() > 1:
+		choices.erase(exclude)
+	return str(choices.pick_random())
+
+
+## Greeting when you arrive (depends on the time of day). "" if the NPC has none.
+func greeting_for(npc_id: String) -> String:
+	var parts := current_slot_id().split("_")
+	var greetings = _dialogue(npc_id).get("greetings", {})
+	if parts.size() < 2 or typeof(greetings) != TYPE_DICTIONARY:
+		return ""
+	return _pick_line(npc_id, greetings.get(parts[1], []), "")
+
+
+## A line they mutter while you're there. "" if none.
+func idle_line(npc_id: String, exclude: String = "") -> String:
+	return _pick_line(npc_id, _dialogue(npc_id).get("idle", []), "", exclude)
 
 
 func _finish(did_win: bool, reason: String) -> void:

@@ -33,5 +33,166 @@
 		"lie": "newsstand"
 	},
 	"cover_ups": [],
-	"dialogue": []
+	"dialogue": {
+		"greetings": {
+			"morning": [
+				{
+					"text": "Morning! Paper's fresh, and so is the gossip.",
+					"tag": "both"
+				},
+				{
+					"text": "Early bird. Want today's headlines?",
+					"tag": "both"
+				}
+			],
+			"noon": [
+				{
+					"text": "Noon edition's out. Not that anyone reads it.",
+					"tag": "both"
+				},
+				{
+					"text": "Lunch break? Mine got skipped again.",
+					"tag": "both"
+				}
+			],
+			"afternoon": [
+				{
+					"text": "Afternoon. Slow news day, apart from the obvious.",
+					"tag": "both"
+				},
+				{
+					"text": "Hello again. Missed me, or just the crosswords?",
+					"tag": "both"
+				}
+			],
+			"evening": [
+				{
+					"text": "Evening. Last copies are half price, if you ask.",
+					"tag": "both"
+				},
+				{
+					"text": "Evening. I hear things, you know. Constantly.",
+					"tag": "both"
+				}
+			],
+			"night": [
+				{
+					"text": "Still up? The news never sleeps, apparently.",
+					"tag": "both"
+				},
+				{
+					"text": "Night. I should be home with my feet up.",
+					"tag": "both"
+				}
+			]
+		},
+		"idle": [
+			{
+				"text": "Rent's gone up again.",
+				"tag": "both"
+			},
+			{
+				"text": "Funny how nobody buys news until there's news.",
+				"tag": "both"
+			},
+			{
+				"text": "Someone owes me for last week's paper.",
+				"tag": "both"
+			},
+			{
+				"text": "People talk. I just listen. And remember.",
+				"tag": "both"
+			}
+		],
+		"victim": [
+			{
+				"text": "He doubled my rent last spring. Lovely man.",
+				"tag": "both"
+			},
+			{
+				"text": "The director never bought a paper. Not once.",
+				"tag": "both"
+			},
+			{
+				"text": "I'm sorry he's dead. I'm just not very sorry.",
+				"tag": "innocent"
+			},
+			{
+				"text": "I barely knew him. Ask someone who did.",
+				"tag": "guilty"
+			}
+		],
+		"where": [
+			{
+				"text": "I was at {location}. Check the ledger.",
+				"tag": "both"
+			},
+			{
+				"text": "At {location}, same as always.",
+				"tag": "both"
+			},
+			{
+				"text": "{location}. I remember because it was freezing.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{location}. Why does everyone suddenly care about me?",
+				"tag": "guilty"
+			}
+		],
+		"where_with": [
+			{
+				"text": "{location}, with {names}. We chatted for hours.",
+				"tag": "both"
+			},
+			{
+				"text": "Me and {names} at {location}. Ask them.",
+				"tag": "both"
+			},
+			{
+				"text": "{names} and me, at {location}. Obviously.",
+				"tag": "guilty"
+			},
+			{
+				"text": "We were at {location}, with {names}. Is that a crime?",
+				"tag": "guilty"
+			}
+		],
+		"who": [
+			{
+				"text": "I saw {names}. I notice these things.",
+				"tag": "both"
+			},
+			{
+				"text": "{names}. Nobody else caught my eye.",
+				"tag": "both"
+			},
+			{
+				"text": "Only {names}, but I wasn't staring.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{names}, I think. It's hard to say.",
+				"tag": "guilty"
+			}
+		],
+		"nobody": [
+			{
+				"text": "Nobody. Dead quiet, if you'll pardon the phrase.",
+				"tag": "both"
+			},
+			{
+				"text": "No one. Not a single customer.",
+				"tag": "both"
+			},
+			{
+				"text": "Not a soul. I'd have noticed.",
+				"tag": "innocent"
+			},
+			{
+				"text": "No one worth mentioning, really.",
+				"tag": "guilty"
+			}
+		]
+	}
 }

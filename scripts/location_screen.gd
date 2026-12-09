@@ -1,50 +1,70 @@
 class_name LocationScreen
 extends Control
-## What you see after arriving somewhere: the place, the time, and a portrait
-## for each NPC present. Click a portrait to get the two questions.
+## What you see after arriving somewhere: the place, the time, and an NPC slot
+## (speech bubble + portrait) for each NPC present. Click a portrait to get the
+## questions. Greetings and idle mutters are shown here but are NOT notes.
 ## It only reports clicks; game.gd asks RunState.
 
 signal question_requested(npc_id: String, question_id: String)
 signal back_pressed
 
+const SlotScene: PackedScene = preload("res://scenes/npc_slot.tscn")
+
 var _run: RunState
 var _selected := ""            # NPC id currently being talked to
-var _answers := {}             # npc id -> last answer shown this visit
-var _group := ButtonGroup.new()
+var _slots: Dictionary = {}    # npc id -> NpcSlot
+var _last_idle: Dictionary = {}  # npc id -> last idle line (to avoid repeats)
+var _idle_timer := Timer.new()
 
 @onready var name_label: Label = %NameLabel
 @onready var when_label: Label = %WhenLabel
 @onready var empty_label: Label = %EmptyLabel
+@onready var hint_label: Label = %HintLabel
 @onready var portraits: HFlowContainer = %Portraits
 @onready var talk_panel: PanelContainer = %TalkPanel
 @onready var talk_title: Label = %TalkTitle
 @onready var questions: HFlowContainer = %Questions
-@onready var answer_label: Label = %AnswerLabel
 @onready var back_button: Button = %BackButton
 
 
 func _ready() -> void:
 	back_button.pressed.connect(func(): back_pressed.emit())
+	_idle_timer.one_shot = true
+	_idle_timer.timeout.connect(_on_idle_timeout)
+	add_child(_idle_timer)
+	visibility_changed.connect(_on_visibility_changed)
 
 
 ## Call right after the player arrives (run.chosen_location is set).
 func show_location(run: RunState) -> void:
 	_run = run
 	_selected = ""
-	_answers.clear()
+	_slots.clear()
+	_last_idle.clear()
 	name_label.text = GameData.get_location_name(run.chosen_location)
 	when_label.text = run.slot_long()
 	_clear(portraits)
 	var present := run.npcs_at(run.chosen_location)
 	empty_label.visible = present.is_empty()
-	for npc_id in present:
-		portraits.add_child(_make_portrait(npc_id))
+	for i in present.size():
+		var npc_id := present[i]
+		var slot: NpcSlot = SlotScene.instantiate()
+		portraits.add_child(slot)
+		slot.setup(npc_id, run.npc_name(npc_id), GameData.get_npc_color(npc_id), i)
+		slot.clicked.connect(_on_slot_clicked)
+		slot.play_arrival(i * 0.15)
+		var greeting := run.greeting_for(npc_id)
+		if greeting != "":
+			slot.say_after(0.7 + i * 0.3, greeting, 5.0)
+		_slots[npc_id] = slot
 	_refresh_talk()
+	_idle_timer.start(randf_range(7.0, 11.0))
 
 
-## Remember what an NPC just said so it stays on screen.
+## Show an answer in the speaker's bubble.
 func show_answer(npc_id: String, text: String) -> void:
-	_answers[npc_id] = text
+	if text != "" and _slots.has(npc_id):
+		_slots[npc_id].say(text)
 
 
 ## Redraws the question buttons (greys out the ones already asked).
@@ -53,7 +73,10 @@ func refresh() -> void:
 
 
 func _refresh_talk() -> void:
+	hint_label.visible = _selected == "" and not _slots.is_empty()
 	talk_panel.visible = _selected != ""
+	for id in _slots:
+		_slots[id].set_selected(id == _selected)
 	if _selected == "":
 		return
 	talk_title.text = "Talking to %s" % _run.npc_name(_selected)
@@ -64,60 +87,35 @@ func _refresh_talk() -> void:
 		button.disabled = _run.has_asked(_selected, q_id)  # once per question per run
 		button.pressed.connect(func(): question_requested.emit(_selected, q_id))
 		questions.add_child(button)
-	var answer: String = _answers.get(_selected, "")
-	answer_label.text = '"%s"' % answer if answer != "" else ""
 
 
-func _on_portrait_pressed(npc_id: String) -> void:
+func _on_slot_clicked(npc_id: String) -> void:
+	var slot: NpcSlot = _slots[npc_id]
+	if slot.is_speaking():
+		slot.skip()  # click to skip the typewriter
 	_selected = npc_id
 	_refresh_talk()
 
 
-# A coloured rounded rectangle with the NPC's initial and name.
-func _make_portrait(npc_id: String) -> Button:
-	var color := GameData.get_npc_color(npc_id)
-	var button := Button.new()
-	button.toggle_mode = true
-	button.button_group = _group
-	button.custom_minimum_size = Vector2(150, 190)
-	button.add_theme_stylebox_override("normal", _portrait_style(color, false))
-	button.add_theme_stylebox_override("hover", _portrait_style(color.lightened(0.15), false))
-	button.add_theme_stylebox_override("pressed", _portrait_style(color, true))
-	button.add_theme_stylebox_override("hover_pressed", _portrait_style(color, true))
-	button.pressed.connect(_on_portrait_pressed.bind(npc_id))
-
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	var npc_name := _run.npc_name(npc_id)
-	var initial := Label.new()
-	initial.text = npc_name.substr(0, 1).to_upper()
-	initial.theme_type_variation = &"HugeLabel"
-	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(initial)
-
-	var name_text := Label.new()
-	name_text.text = npc_name
-	name_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(name_text)
-	for label in [initial, name_text]:
-		label.add_theme_color_override("font_color", Color.WHITE)
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-		label.add_theme_constant_override("outline_size", 4)
-	return button
+# Now and then someone you're not talking to mutters something.
+func _on_idle_timeout() -> void:
+	if _run != null and is_visible_in_tree():
+		var candidates: Array[String] = []
+		for id in _slots:
+			if id != _selected and not _slots[id].is_speaking():
+				candidates.append(id)
+		if not candidates.is_empty():
+			var id: String = candidates.pick_random()
+			var line := _run.idle_line(id, _last_idle.get(id, ""))
+			if line != "":
+				_slots[id].say(line, 4.0)
+				_last_idle[id] = line
+	_idle_timer.start(randf_range(7.0, 11.0))
 
 
-func _portrait_style(color: Color, selected: bool) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(16)
-	style.set_border_width_all(4 if selected else 0)
-	style.border_color = Color.WHITE
-	return style
+func _on_visibility_changed() -> void:
+	if not visible:
+		_idle_timer.stop()
 
 
 func _clear(node: Node) -> void:

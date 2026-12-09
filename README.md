@@ -21,3 +21,15 @@ All game content is JSON in `res://data/` - no code changes needed to add things
 `scripts/run_state.gd` holds the rules of one run; `scripts/game.gd` is the play screen; the map, location view and notebook are `map_screen`, `location_screen` and `notebook_screen` in `scenes/` and `scripts/`.
 `scripts/game_data.gd` (autoload `GameData`) loads and checks the data; problems
 are reported with the file name instead of crashing.
+
+## Dialogue (in each NPC file)
+`"dialogue"` holds the lines an NPC says. Every line is `{ "text": "...", "tag": "innocent" | "guilty" | "both" }`; the game picks a random line whose tag fits (culprits use `guilty` + `both`, everyone else `innocent` + `both`).
+- `greetings` - an object keyed `morning`, `noon`, `afternoon`, `evening`, `night`, each a list of lines said on arrival.
+- `idle` - things they mutter while you're there.
+- `victim` - answers to "What did you think of the victim?"
+- `where` - "Where were you Wednesday night?" Must contain `{location}` (becomes e.g. "the bar").
+- `where_with` - the same, when two culprits cover for each other. Needs `{location}` and `{names}`.
+- `who` - "Who did you see?" Needs `{names}` (e.g. "Rosa and Ivan").
+- `nobody` - "Who did you see?" when they saw nobody.
+
+Add a line to any list and it shows up in game. Mistakes (missing tag, missing placeholder, typo'd section name) are reported in red by the data check screen (`scenes/main.tscn`). Only answers go in the notebook; greetings and idle lines don't.

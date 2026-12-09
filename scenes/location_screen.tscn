@@ -18,7 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="NameLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
@@ -36,43 +36,50 @@ visible = false
 layout_mode = 2
 text = "Nobody is here."
 
-[node name="Portraits" type="HFlowContainer" parent="VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 14
-
-[node name="TalkPanel" type="PanelContainer" parent="VBox"]
+[node name="HintLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Click someone to talk to them."
 
-[node name="TalkBox" type="VBoxContainer" parent="VBox/TalkPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="TalkTitle" type="Label" parent="VBox/TalkPanel/TalkBox"]
+[node name="Portraits" type="HFlowContainer" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-
-[node name="Questions" type="HFlowContainer" parent="VBox/TalkPanel/TalkBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 10
+theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 10
-
-[node name="AnswerLabel" type="Label" parent="VBox/TalkPanel/TalkBox"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
 
 [node name="Spacer" type="Control" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="BackButton" type="Button" parent="VBox"]
+[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TalkPanel" type="PanelContainer" parent="VBox/BottomRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TalkBox" type="VBoxContainer" parent="VBox/BottomRow/TalkPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TalkTitle" type="Label" parent="VBox/BottomRow/TalkPanel/TalkBox"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 0
-text = "Back to map (ends this time slot)"
+theme_type_variation = &"HeadingLabel"
+
+[node name="Questions" type="HFlowContainer" parent="VBox/BottomRow/TalkPanel/TalkBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="BackButton" type="Button" parent="VBox/BottomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+text = "Back to map (ends slot)"

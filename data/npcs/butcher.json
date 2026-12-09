@@ -38,5 +38,166 @@
 		"lie": "bar"
 	},
 	"cover_ups": [],
-	"dialogue": []
+	"dialogue": {
+		"greetings": {
+			"morning": [
+				{
+					"text": "Morning. Too early for questions, but go ahead.",
+					"tag": "both"
+				},
+				{
+					"text": "Up with the pigs, as usual.",
+					"tag": "both"
+				}
+			],
+			"noon": [
+				{
+					"text": "Noon already? My stomach agrees.",
+					"tag": "both"
+				},
+				{
+					"text": "Lunch hour. Keep it short, I'm hungry.",
+					"tag": "both"
+				}
+			],
+			"afternoon": [
+				{
+					"text": "Slow afternoon. Suits me fine.",
+					"tag": "both"
+				},
+				{
+					"text": "Afternoon. Don't mind the apron.",
+					"tag": "both"
+				}
+			],
+			"evening": [
+				{
+					"text": "Evening. I've worked a full day, so be nice.",
+					"tag": "both"
+				},
+				{
+					"text": "Evening. Buying a drink or just staring?",
+					"tag": "both"
+				}
+			],
+			"night": [
+				{
+					"text": "Late night. Nothing good happens at this hour.",
+					"tag": "both"
+				},
+				{
+					"text": "Night owl, are you? Me too, unfortunately.",
+					"tag": "both"
+				}
+			]
+		},
+		"idle": [
+			{
+				"text": "Cold one today.",
+				"tag": "both"
+			},
+			{
+				"text": "You buying anything?",
+				"tag": "both"
+			},
+			{
+				"text": "Prices keep climbing everywhere.",
+				"tag": "both"
+			},
+			{
+				"text": "Never trust a man who orders salad.",
+				"tag": "both"
+			}
+		],
+		"victim": [
+			{
+				"text": "The director? Got my shop inspected twice. Twice.",
+				"tag": "both"
+			},
+			{
+				"text": "Lab people look at my sausages like evidence.",
+				"tag": "both"
+			},
+			{
+				"text": "Not sorry he's gone. Not glad either. Mostly tired.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Why ask me? Everyone had a problem with him.",
+				"tag": "guilty"
+			}
+		],
+		"where": [
+			{
+				"text": "I was at {location}. Ask anyone.",
+				"tag": "both"
+			},
+			{
+				"text": "{location}. Same as most nights.",
+				"tag": "both"
+			},
+			{
+				"text": "At {location}, minding my own business.",
+				"tag": "innocent"
+			},
+			{
+				"text": "If you must know, {location}. Happy now?",
+				"tag": "guilty"
+			}
+		],
+		"where_with": [
+			{
+				"text": "{location}, with {names}. We were just talking.",
+				"tag": "both"
+			},
+			{
+				"text": "Me and {names} at {location}. Quiet night.",
+				"tag": "both"
+			},
+			{
+				"text": "Me and {names}, at {location}. Check if you like.",
+				"tag": "guilty"
+			},
+			{
+				"text": "{names} was with me at {location}. Ask them.",
+				"tag": "guilty"
+			}
+		],
+		"who": [
+			{
+				"text": "I saw {names}. Nobody else.",
+				"tag": "both"
+			},
+			{
+				"text": "{names} was around. That's all I noticed.",
+				"tag": "both"
+			},
+			{
+				"text": "Just {names}, as far as I remember.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{names}. I wasn't exactly counting heads.",
+				"tag": "guilty"
+			}
+		],
+		"nobody": [
+			{
+				"text": "Nobody. It was a quiet night.",
+				"tag": "both"
+			},
+			{
+				"text": "Not a soul.",
+				"tag": "both"
+			},
+			{
+				"text": "Nobody, honestly. I'd tell you if I had.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Nobody, really. I keep to myself.",
+				"tag": "guilty"
+			}
+		]
+	}
 }

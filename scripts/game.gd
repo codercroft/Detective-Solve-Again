@@ -20,6 +20,8 @@ var _pips: Array[ColorRect] = []
 @onready var notebook_button: Button = %NotebookButton
 @onready var badge: PanelContainer = %Badge
 @onready var badge_count: Label = %BadgeCount
+@onready var fade: ColorRect = %Fade
+@onready var fade_label: Label = %FadeLabel
 @onready var map_screen: MapScreen = %MapScreen
 @onready var location_screen: LocationScreen = %LocationScreen
 @onready var notebook_screen: NotebookScreen = %NotebookScreen
@@ -47,6 +49,8 @@ func _new_run() -> void:
 	run = RunState.new()
 	_busy = false
 	_notes_seen = run.notes.size()  # the opening note doesn't count as unread
+	fade.visible = false
+	fade.modulate.a = 0.0
 	map_screen.reset()
 	notebook_screen.reset()
 	notebook_button.set_pressed_no_signal(false)
@@ -143,12 +147,31 @@ func _on_back_pressed() -> void:
 	_after_slot_change(run.end_slot())
 
 
-# Time moved on: back to the map, show any wake-up / slept-in message.
+# Time moved on: fade to black (showing the new day/time), go back to the map,
+# fade in, then show any wake-up / slept-in message.
 func _after_slot_change(message: String) -> void:
+	var this_run := run
+	_busy = true
+	fade_label.text = ""
+	fade.visible = true  # the black screen also blocks clicks
+	var fade_out := create_tween()
+	fade_out.tween_property(fade, "modulate:a", 1.0, 0.35)
+	await fade_out.finished
+	if run != this_run:
+		return
 	map_screen.set_locked(false)
 	map_screen.show_message(message)
 	_show_screen(map_screen)
 	_refresh()
+	fade_label.text = "Case closed" if run.over else "%s - %s" % [run.day_name(), run.part_name()]
+	await get_tree().create_timer(0.7).timeout
+	if run != this_run:
+		return
+	var fade_in := create_tween()
+	fade_in.tween_property(fade, "modulate:a", 0.0, 0.35)
+	await fade_in.finished
+	fade.visible = false
+	_busy = false
 	_check_for_end()
 
 

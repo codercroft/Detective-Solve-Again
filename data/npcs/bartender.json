@@ -38,5 +38,166 @@
 		"lie": "laneway"
 	},
 	"cover_ups": [],
-	"dialogue": []
+	"dialogue": {
+		"greetings": {
+			"morning": [
+				{
+					"text": "Morning. Kitchen's closed, bar's technically open.",
+					"tag": "both"
+				},
+				{
+					"text": "You look like you need coffee, not questions.",
+					"tag": "both"
+				}
+			],
+			"noon": [
+				{
+					"text": "Noon. Early for a drink, late for regret.",
+					"tag": "both"
+				},
+				{
+					"text": "Lunch special's whatever's left from last night.",
+					"tag": "both"
+				}
+			],
+			"afternoon": [
+				{
+					"text": "Afternoon. Quiet enough to hear the ice melt.",
+					"tag": "both"
+				},
+				{
+					"text": "Pull up a stool, or don't.",
+					"tag": "both"
+				}
+			],
+			"evening": [
+				{
+					"text": "Evening. The regulars are about to arrive.",
+					"tag": "both"
+				},
+				{
+					"text": "Busy soon. Order now or wait.",
+					"tag": "both"
+				}
+			],
+			"night": [
+				{
+					"text": "Late night. My favourite and least favourite hour.",
+					"tag": "both"
+				},
+				{
+					"text": "Night. Last call's coming, whether you're ready or not.",
+					"tag": "both"
+				}
+			]
+		},
+		"idle": [
+			{
+				"text": "Wipe the glass, pour the drink, repeat.",
+				"tag": "both"
+			},
+			{
+				"text": "The lab crowd tips like they're paying tax.",
+				"tag": "both"
+			},
+			{
+				"text": "Somebody always leaves an umbrella behind.",
+				"tag": "both"
+			},
+			{
+				"text": "Funny how quiet it gets after trouble.",
+				"tag": "both"
+			}
+		],
+		"victim": [
+			{
+				"text": "The director complained about noise. At a bar.",
+				"tag": "both"
+			},
+			{
+				"text": "Had my licence reviewed. Twice. Coincidence, apparently.",
+				"tag": "both"
+			},
+			{
+				"text": "He's dead? Shame. I'll miss the paperwork.",
+				"tag": "innocent"
+			},
+			{
+				"text": "I served him once. Terrible tipper. That's all.",
+				"tag": "guilty"
+			}
+		],
+		"where": [
+			{
+				"text": "I was at {location}. Long night.",
+				"tag": "both"
+			},
+			{
+				"text": "{location}. Where else would I be?",
+				"tag": "both"
+			},
+			{
+				"text": "At {location}. Ask the regulars.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{location}. Same as every night. Nothing special.",
+				"tag": "guilty"
+			}
+		],
+		"where_with": [
+			{
+				"text": "{location}, with {names}. We split a bottle.",
+				"tag": "both"
+			},
+			{
+				"text": "Me and {names}. {location}. Quiet one.",
+				"tag": "both"
+			},
+			{
+				"text": "{names} was with me at {location}. Ask them.",
+				"tag": "guilty"
+			},
+			{
+				"text": "Me and {names} at {location}. Pour yourself a drink.",
+				"tag": "guilty"
+			}
+		],
+		"who": [
+			{
+				"text": "I saw {names}. I see everyone eventually.",
+				"tag": "both"
+			},
+			{
+				"text": "{names}. The usual faces.",
+				"tag": "both"
+			},
+			{
+				"text": "{names}, mostly. I can name them all.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{names}. Maybe others. I wasn't counting.",
+				"tag": "guilty"
+			}
+		],
+		"nobody": [
+			{
+				"text": "Nobody. Slow night.",
+				"tag": "both"
+			},
+			{
+				"text": "Empty. You could've heard a pin drop.",
+				"tag": "both"
+			},
+			{
+				"text": "No one. I'd remember, trust me.",
+				"tag": "innocent"
+			},
+			{
+				"text": "No one. I mind my own business.",
+				"tag": "guilty"
+			}
+		]
+	}
 }

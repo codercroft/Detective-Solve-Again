@@ -29,8 +29,15 @@ const NPC_REQUIRED := {
 	"routine": TYPE_DICTIONARY,
 	"wednesday_alibi": TYPE_DICTIONARY,
 	"cover_ups": TYPE_ARRAY,
-	"dialogue": TYPE_ARRAY,
+	"dialogue": TYPE_DICTIONARY,
 }
+
+## Dialogue sections an NPC may have (besides "greetings", which is keyed by time of day).
+const DIALOGUE_POOLS := ["idle", "victim", "where", "where_with", "who", "nobody"]
+const TIMES_OF_DAY := ["morning", "noon", "afternoon", "evening", "night"]
+const LINE_TAGS := ["innocent", "guilty", "both"]
+## Placeholders an answer line must contain, or the fact gets lost.
+const REQUIRED_PLACEHOLDERS := {"where": ["{location}"], "where_with": ["{location}", "{names}"], "who": ["{names}"]}
 
 var _locations: Dictionary = {}  # location id -> display name
 var _location_data: Dictionary = {}  # location id -> {"pos": Vector2 (0-100 %), "color": Color}
@@ -224,6 +231,7 @@ func _validate_npc(data) -> Array[String]:
 			p.append("\"wednesday_alibi\" is missing \"%s\"." % key)
 		else:
 			_check_location(p, data["wednesday_alibi"][key], "wednesday_alibi \"%s\"" % key)
+	_validate_dialogue(data["dialogue"], p)
 	# Alibi sanity: only culprits were at the murder scene, and a lie must differ from the truth.
 	var alibi: Dictionary = data["wednesday_alibi"]
 	if alibi.get("true") == MURDER_LOCATION:
@@ -233,6 +241,41 @@ func _validate_npc(data) -> Array[String]:
 	if alibi.has("true") and alibi.get("true") == alibi.get("lie"):
 		p.append("wednesday_alibi \"true\" and \"lie\" are the same place; the lie must be different.")
 	return p
+
+
+# Checks the "dialogue" section: known sections, lines with text + tag, placeholders.
+func _validate_dialogue(dialogue: Dictionary, p: Array[String]) -> void:
+	for key in dialogue:
+		if key == "greetings":
+			if typeof(dialogue[key]) != TYPE_DICTIONARY:
+				p.append("dialogue \"greetings\" must be an object keyed by time of day.")
+				continue
+			for time in dialogue[key]:
+				if not TIMES_OF_DAY.has(time):
+					p.append("dialogue greetings has unknown time of day \"%s\" (use morning, noon, afternoon, evening, night)." % time)
+				else:
+					_validate_lines(dialogue[key][time], "dialogue greetings \"%s\"" % time, [], p)
+		elif DIALOGUE_POOLS.has(key):
+			_validate_lines(dialogue[key], "dialogue \"%s\"" % key, REQUIRED_PLACEHOLDERS.get(key, []), p)
+		else:
+			p.append("dialogue has an unknown section \"%s\" (typo?)." % key)
+
+
+func _validate_lines(lines, label: String, placeholders: Array, p: Array[String]) -> void:
+	if typeof(lines) != TYPE_ARRAY:
+		p.append("%s must be a list of lines." % label)
+		return
+	for i in lines.size():
+		var line = lines[i]
+		var where := "%s, line %d" % [label, i + 1]
+		if typeof(line) != TYPE_DICTIONARY or typeof(line.get("text")) != TYPE_STRING:
+			p.append("%s needs a \"text\"." % where)
+			continue
+		if not LINE_TAGS.has(line.get("tag")):
+			p.append("%s needs \"tag\": \"innocent\", \"guilty\" or \"both\"." % where)
+		for token in placeholders:
+			if not str(line["text"]).contains(token):
+				p.append("%s must include %s." % [where, token])
 
 
 func _check_location(problems: Array[String], value, where: String) -> void:
