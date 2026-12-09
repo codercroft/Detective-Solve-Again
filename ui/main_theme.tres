@@ -153,3 +153,5 @@ Bubble/styles/panel = SubResource("bubble")
 BubbleLabel/base_type = &"Label"
 BubbleLabel/colors/font_color = Color(0.1, 0.1, 0.15, 1)
 BubbleLabel/font_sizes/font_size = 14
+ItemButton/base_type = &"Button"
+ItemButton/font_sizes/font_size = 14

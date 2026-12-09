@@ -37,11 +37,14 @@ const DIALOGUE_POOLS := ["idle", "victim", "where", "where_with", "who", "nobody
 const TIMES_OF_DAY := ["morning", "noon", "afternoon", "evening", "night"]
 const LINE_TAGS := ["innocent", "guilty", "both"]
 ## Placeholders an answer line must contain, or the fact gets lost.
+## Sections of "about_evidence" (what an NPC says when asked about evidence).
+const EVIDENCE_POOLS := ["object", "moved", "trace", "other"]
 const REQUIRED_PLACEHOLDERS := {"where": ["{location}"], "where_with": ["{location}", "{names}"], "who": ["{names}"]}
 
 var _locations: Dictionary = {}  # location id -> display name
 var _location_data: Dictionary = {}  # location id -> {"pos": Vector2 (0-100 %), "color": Color}
 var _npcs: Dictionary = {}       # npc id -> npc data
+var _npc_files: Dictionary = {}  # npc id -> file name (for error messages)
 var _errors: Array[String] = []
 
 
@@ -54,6 +57,7 @@ func reload() -> void:
 	_locations.clear()
 	_location_data.clear()
 	_npcs.clear()
+	_npc_files.clear()
 	_errors.clear()
 	_load_locations()
 	_load_npcs()
@@ -178,6 +182,8 @@ func _load_npcs() -> void:
 			_err(file_name, "NPC id \"%s\" is already used by another file." % data["id"])
 			continue
 		_npcs[data["id"]] = data
+		_npc_files[data["id"]] = file_name
+	_validate_cross_references()
 
 
 ## Returns a list of human-readable problems (empty = file is fine).
@@ -232,6 +238,7 @@ func _validate_npc(data) -> Array[String]:
 		else:
 			_check_location(p, data["wednesday_alibi"][key], "wednesday_alibi \"%s\"" % key)
 	_validate_dialogue(data["dialogue"], p)
+	_validate_evidence_fields(data, p)
 	# Alibi sanity: only culprits were at the murder scene, and a lie must differ from the truth.
 	var alibi: Dictionary = data["wednesday_alibi"]
 	if alibi.get("true") == MURDER_LOCATION:
@@ -241,6 +248,83 @@ func _validate_npc(data) -> Array[String]:
 	if alibi.has("true") and alibi.get("true") == alibi.get("lie"):
 		p.append("wednesday_alibi \"true\" and \"lie\" are the same place; the lie must be different.")
 	return p
+
+
+# Checks scene_traces, cover_ups and about_evidence of one NPC.
+func _validate_evidence_fields(data: Dictionary, p: Array[String]) -> void:
+	if data.has("scene_traces"):
+		if typeof(data["scene_traces"]) != TYPE_ARRAY:
+			p.append("\"scene_traces\" must be a list.")
+		else:
+			for i in data["scene_traces"].size():
+				var t = data["scene_traces"][i]
+				var where := "scene_traces[%d]" % i
+				if typeof(t) != TYPE_DICTIONARY:
+					p.append("%s must be an object with id, text, fits." % where)
+					continue
+				for f in ["id", "text"]:
+					if typeof(t.get(f)) != TYPE_STRING:
+						p.append("%s is missing text field \"%s\"." % [where, f])
+				if typeof(t.get("fits")) != TYPE_ARRAY or t["fits"].is_empty():
+					p.append("%s needs \"fits\": a list of NPC ids this trace could point to." % where)
+
+	for i in data["cover_ups"].size():
+		var c = data["cover_ups"][i]
+		var where := "cover_ups[%d]" % i
+		if typeof(c) != TYPE_DICTIONARY:
+			p.append("%s must be an object." % where)
+			continue
+		if not SLOT_IDS.has(c.get("slot")):
+			p.append("%s needs a valid \"slot\" (e.g. \"fri_night\")." % where)
+		_check_location(p, c.get("location"), where + " \"location\"")
+		for f in ["seen", "trace"]:
+			if typeof(c.get(f)) != TYPE_STRING:
+				p.append("%s is missing text field \"%s\"." % [where, f])
+		if not (typeof(c.get("trace_lasts")) in [TYPE_INT, TYPE_FLOAT]) or float(c.get("trace_lasts", 0)) < 1.0:
+			p.append("%s needs \"trace_lasts\" (a number of slots, 1 or more)." % where)
+		if c.has("moves_object"):
+			var m = c["moves_object"]
+			if typeof(m) != TYPE_DICTIONARY or typeof(m.get("object")) != TYPE_STRING:
+				p.append("%s \"moves_object\" needs {\"object\": id, \"to\": location}." % where)
+			else:
+				_check_location(p, m.get("to"), where + " moves_object \"to\"")
+
+	if data.has("about_evidence"):
+		var section = data["about_evidence"]
+		if typeof(section) != TYPE_DICTIONARY:
+			p.append("\"about_evidence\" must be an object.")
+			return
+		for key in section:
+			if EVIDENCE_POOLS.has(key):
+				_validate_lines(section[key], "about_evidence \"%s\"" % key, [], p)
+			else:
+				p.append("about_evidence has an unknown section \"%s\" (use object, moved, trace, other)." % key)
+
+
+# Checks that touch several NPCs (run after every file is loaded).
+func _validate_cross_references() -> void:
+	var object_owner := {}
+	for id in _npcs:
+		for obj in _npcs[id]["objects"]:
+			if typeof(obj) == TYPE_DICTIONARY and typeof(obj.get("id")) == TYPE_STRING:
+				if object_owner.has(obj["id"]):
+					_err(_npc_files[id], "Object id \"%s\" is also used by \"%s\"; object ids must be unique." % [obj["id"], object_owner[obj["id"]]])
+				else:
+					object_owner[obj["id"]] = id
+	for id in _npcs:
+		var npc: Dictionary = _npcs[id]
+		var fits_lists: Array = []
+		for t in npc.get("scene_traces", []):
+			fits_lists.append(["scene_traces", t.get("fits", [])])
+		for c in npc["cover_ups"]:
+			fits_lists.append(["cover_ups", c.get("fits", [])])
+			var m = c.get("moves_object")
+			if typeof(m) == TYPE_DICTIONARY and not object_owner.has(m.get("object")):
+				_err(_npc_files[id], "cover_ups moves_object uses unknown object \"%s\"." % m.get("object"))
+		for entry in fits_lists:
+			for npc_id in entry[1]:
+				if not _npcs.has(npc_id):
+					_err(_npc_files[id], "%s \"fits\" lists unknown NPC \"%s\"." % [entry[0], npc_id])
 
 
 # Checks the "dialogue" section: known sections, lines with text + tag, placeholders.

@@ -37,7 +37,38 @@
 		"true": "butcher_shop",
 		"lie": "bar"
 	},
-	"cover_ups": [],
+	"cover_ups": [
+		{
+			"slot": "fri_night",
+			"location": "laneway",
+			"seen": "Gus burns a bloodied apron in a rusty barrel.",
+			"trace": "A scorched barrel and the smell of burnt cloth",
+			"trace_lasts": 3,
+			"fits": [
+				"butcher",
+				"janitor"
+			],
+			"moves_object": {
+				"object": "apron",
+				"to": "laneway"
+			}
+		},
+		{
+			"slot": "thu_night",
+			"location": "laneway",
+			"seen": "Gus wraps his cleaver in newspaper and buries it behind the bins.",
+			"trace": "Freshly turned dirt behind the bins",
+			"trace_lasts": 3,
+			"fits": [
+				"butcher",
+				"newsstand"
+			],
+			"moves_object": {
+				"object": "cleaver",
+				"to": "laneway"
+			}
+		}
+	],
 	"dialogue": {
 		"greetings": {
 			"morning": [
@@ -196,6 +227,98 @@
 			},
 			{
 				"text": "Nobody, really. I keep to myself.",
+				"tag": "guilty"
+			}
+		]
+	},
+	"scene_traces": [
+		{
+			"id": "sawdust",
+			"text": "Sawdust on the floor",
+			"fits": [
+				"butcher",
+				"janitor"
+			]
+		},
+		{
+			"id": "bleach",
+			"text": "A faint smell of bleach",
+			"fits": [
+				"butcher",
+				"bartender"
+			]
+		}
+	],
+	"about_evidence": {
+		"object": [
+			{
+				"text": "That's my {item}. Put it back.",
+				"tag": "both"
+			},
+			{
+				"text": "My {item}. What about it?",
+				"tag": "both"
+			},
+			{
+				"text": "Yes, my {item}. Been mine for years.",
+				"tag": "innocent"
+			},
+			{
+				"text": "My {item}. Why so interested in it?",
+				"tag": "guilty"
+			}
+		],
+		"moved": [
+			{
+				"text": "Oh, that. I must have left it there.",
+				"tag": "both"
+			},
+			{
+				"text": "Not where I left it. Someone's moved it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Probably dropped it there last week. Busy shop.",
+				"tag": "guilty"
+			},
+			{
+				"text": "Lent it out. Can't recall who. Honest.",
+				"tag": "guilty"
+			}
+		],
+		"trace": [
+			{
+				"text": "Could be mine. Plenty of people leave marks.",
+				"tag": "both"
+			},
+			{
+				"text": "Half the town leaves that behind.",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. I'd know my own mess.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Maybe mine. A butcher's trade is messy.",
+				"tag": "guilty"
+			}
+		],
+		"other": [
+			{
+				"text": "Looks like {owner}'s to me.",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. Ask {owner}.",
+				"tag": "both"
+			},
+			{
+				"text": "That's {owner}'s, I'd bet money.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{owner} would know better than me.",
 				"tag": "guilty"
 			}
 		]

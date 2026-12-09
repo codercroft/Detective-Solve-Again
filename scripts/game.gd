@@ -15,6 +15,7 @@ var _pips: Array[ColorRect] = []
 @onready var day_label: Label = %DayLabel
 @onready var time_label: Label = %TimeLabel
 @onready var pips: HBoxContainer = %Pips
+@onready var debug_panel: PanelContainer = %DebugPanel
 @onready var debug_label: Label = %DebugLabel
 @onready var accuse_button: Button = %AccuseButton
 @onready var notebook_button: Button = %NotebookButton
@@ -34,6 +35,8 @@ func _ready() -> void:
 	map_screen.location_chosen.connect(_on_location_chosen)
 	location_screen.question_requested.connect(_on_question_requested)
 	location_screen.back_pressed.connect(_on_back_pressed)
+	location_screen.item_pressed.connect(_on_item_pressed)
+	location_screen.evidence_requested.connect(_on_evidence_requested)
 	map_screen.setup()
 	_new_run()
 
@@ -41,7 +44,7 @@ func _ready() -> void:
 # F1 shows/hides the culprits (testing only).
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
-		debug_label.visible = not debug_label.visible
+		debug_panel.visible = not debug_panel.visible
 
 
 func _new_run() -> void:
@@ -63,7 +66,7 @@ func _new_run() -> void:
 func _refresh() -> void:
 	day_label.text = run.day_name() if not run.over else "Case closed"
 	time_label.text = run.part_name()
-	debug_label.text = "DEBUG - culprits: " + ", ".join(run.culprit_names())
+	debug_label.text = "DEBUG (F1)\n" + run.debug_summary()
 	map_screen.set_slot(run.current_slot_id())
 	_refresh_pips()
 	_refresh_badge()
@@ -137,6 +140,21 @@ func _on_location_chosen(location_id: String) -> void:
 
 func _on_question_requested(npc_id: String, question_id: String) -> void:
 	var answer := run.ask(npc_id, question_id)
+	location_screen.show_answer(npc_id, answer)
+	location_screen.refresh()
+	_refresh()
+
+
+# Clicked an object or trace: write it down.
+func _on_item_pressed(key: String) -> void:
+	run.log_item(key)
+	location_screen.refresh()
+	_refresh()
+
+
+# "Ask about..." chosen: ask an NPC about a piece of evidence.
+func _on_evidence_requested(npc_id: String, key: String) -> void:
+	var answer := run.ask_about(npc_id, key)
 	location_screen.show_answer(npc_id, answer)
 	location_screen.refresh()
 	_refresh()

@@ -11,75 +11,107 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="NameLabel" type="Label" parent="VBox"]
+[node name="Header" type="HBoxContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="NameLabel" type="Label" parent="Scroll/VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 
-[node name="WhenLabel" type="Label" parent="VBox"]
+[node name="WhenLabel" type="Label" parent="Scroll/VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 8
 theme_type_variation = &"SmallLabel"
 
-[node name="EmptyLabel" type="Label" parent="VBox"]
+[node name="WitnessPanel" type="PanelContainer" parent="Scroll/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="WitnessLabel" type="Label" parent="Scroll/VBox/WitnessPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
+autowrap_mode = 3
+
+[node name="EmptyLabel" type="Label" parent="Scroll/VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Nobody is here."
 
-[node name="HintLabel" type="Label" parent="VBox"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"SmallLabel"
-text = "Click someone to talk to them."
-
-[node name="Portraits" type="HFlowContainer" parent="VBox"]
+[node name="Portraits" type="HFlowContainer" parent="Scroll/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 10
 
-[node name="Spacer" type="Control" parent="VBox"]
+[node name="ItemsBox" type="VBoxContainer" parent="Scroll/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ItemsLabel" type="Label" parent="Scroll/VBox/ItemsBox"]
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Objects and traces here (click to write one down):"
+
+[node name="ItemsRow" type="HFlowContainer" parent="Scroll/VBox/ItemsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Spacer" type="Control" parent="Scroll/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+[node name="BottomRow" type="HBoxContainer" parent="Scroll/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TalkPanel" type="PanelContainer" parent="VBox/BottomRow"]
+[node name="TalkPanel" type="PanelContainer" parent="Scroll/VBox/BottomRow"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TalkBox" type="VBoxContainer" parent="VBox/BottomRow/TalkPanel"]
+[node name="TalkBox" type="VBoxContainer" parent="Scroll/VBox/BottomRow/TalkPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TalkTitle" type="Label" parent="VBox/BottomRow/TalkPanel/TalkBox"]
+[node name="TalkTitle" type="Label" parent="Scroll/VBox/BottomRow/TalkPanel/TalkBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"HeadingLabel"
 
-[node name="Questions" type="HFlowContainer" parent="VBox/BottomRow/TalkPanel/TalkBox"]
+[node name="Questions" type="HFlowContainer" parent="Scroll/VBox/BottomRow/TalkPanel/TalkBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 8
 
-[node name="BackButton" type="Button" parent="VBox/BottomRow"]
+[node name="BackButton" type="Button" parent="Scroll/VBox/BottomRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 8
-text = "Back to map (ends slot)"
+text = "Back to map"
+tooltip_text = "Leave and end this time slot"

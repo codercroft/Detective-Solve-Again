@@ -37,7 +37,34 @@
 		"true": "bar",
 		"lie": "laneway"
 	},
-	"cover_ups": [],
+	"cover_ups": [
+		{
+			"slot": "thu_night",
+			"location": "bar",
+			"seen": "Rosa tears pages from the guest book and stuffs them under the sink.",
+			"trace": "A loose panel under the bar sink",
+			"trace_lasts": 3,
+			"fits": [
+				"bartender",
+				"janitor"
+			]
+		},
+		{
+			"slot": "fri_evening",
+			"location": "laneway",
+			"seen": "Rosa drops a silver flask down the laneway drain.",
+			"trace": "A silver glint in the drain grate",
+			"trace_lasts": 2,
+			"fits": [
+				"bartender",
+				"newsstand"
+			],
+			"moves_object": {
+				"object": "flask",
+				"to": "laneway"
+			}
+		}
+	],
 	"dialogue": {
 		"greetings": {
 			"morning": [
@@ -196,6 +223,98 @@
 			},
 			{
 				"text": "No one. I mind my own business.",
+				"tag": "guilty"
+			}
+		]
+	},
+	"scene_traces": [
+		{
+			"id": "rag",
+			"text": "A damp bar rag smelling of whisky",
+			"fits": [
+				"bartender",
+				"janitor"
+			]
+		},
+		{
+			"id": "bottle_cap",
+			"text": "A bottle cap by the sink",
+			"fits": [
+				"bartender",
+				"newsstand"
+			]
+		}
+	],
+	"about_evidence": {
+		"object": [
+			{
+				"text": "Mine. Don't ask for a refund.",
+				"tag": "both"
+			},
+			{
+				"text": "My {item}. It earns its keep.",
+				"tag": "both"
+			},
+			{
+				"text": "Yes, mine. Found it where I left it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Mine. I'm surprised you noticed.",
+				"tag": "guilty"
+			}
+		],
+		"moved": [
+			{
+				"text": "Huh. Not where I put it.",
+				"tag": "both"
+			},
+			{
+				"text": "Someone moved it. Not me.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Customers move things. I can't watch everything.",
+				"tag": "guilty"
+			},
+			{
+				"text": "I probably misplaced it. Long nights.",
+				"tag": "guilty"
+			}
+		],
+		"trace": [
+			{
+				"text": "Could be mine. It's a bar. Everything's mine.",
+				"tag": "both"
+			},
+			{
+				"text": "Sounds like half the town.",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. I wipe down every night.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Possibly mine. Spills happen.",
+				"tag": "guilty"
+			}
+		],
+		"other": [
+			{
+				"text": "Looks like {owner}'s.",
+				"tag": "both"
+			},
+			{
+				"text": "Ask {owner}. It's not mine.",
+				"tag": "both"
+			},
+			{
+				"text": "{owner}'s, I'd say. Easy call.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{owner}'s. Or somebody's. Hard to tell.",
 				"tag": "guilty"
 			}
 		]

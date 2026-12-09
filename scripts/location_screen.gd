@@ -7,6 +7,8 @@ extends Control
 
 signal question_requested(npc_id: String, question_id: String)
 signal back_pressed
+signal item_pressed(key: String)                          # clicked an object / trace
+signal evidence_requested(npc_id: String, key: String)    # "Ask about..." chosen
 
 const SlotScene: PackedScene = preload("res://scenes/npc_slot.tscn")
 
@@ -19,7 +21,10 @@ var _idle_timer := Timer.new()
 @onready var name_label: Label = %NameLabel
 @onready var when_label: Label = %WhenLabel
 @onready var empty_label: Label = %EmptyLabel
-@onready var hint_label: Label = %HintLabel
+@onready var witness_panel: PanelContainer = %WitnessPanel
+@onready var witness_label: Label = %WitnessLabel
+@onready var items_box: VBoxContainer = %ItemsBox
+@onready var items_row: HFlowContainer = %ItemsRow
 @onready var portraits: HFlowContainer = %Portraits
 @onready var talk_panel: PanelContainer = %TalkPanel
 @onready var talk_title: Label = %TalkTitle
@@ -42,7 +47,9 @@ func show_location(run: RunState) -> void:
 	_slots.clear()
 	_last_idle.clear()
 	name_label.text = GameData.get_location_name(run.chosen_location)
-	when_label.text = run.slot_long()
+	when_label.text = run.slot_long() + "  -  click someone to talk"
+	witness_panel.visible = not run.witnessed.is_empty()
+	witness_label.text = "You witness: " + "  ".join(PackedStringArray(run.witnessed))
 	_clear(portraits)
 	var present := run.npcs_at(run.chosen_location)
 	empty_label.visible = present.is_empty()
@@ -58,6 +65,7 @@ func show_location(run: RunState) -> void:
 			slot.say_after(0.7 + i * 0.3, greeting, 5.0)
 		_slots[npc_id] = slot
 	_refresh_talk()
+	_refresh_items()
 	_idle_timer.start(randf_range(7.0, 11.0))
 
 
@@ -70,10 +78,10 @@ func show_answer(npc_id: String, text: String) -> void:
 ## Redraws the question buttons (greys out the ones already asked).
 func refresh() -> void:
 	_refresh_talk()
+	_refresh_items()
 
 
 func _refresh_talk() -> void:
-	hint_label.visible = _selected == "" and not _slots.is_empty()
 	talk_panel.visible = _selected != ""
 	for id in _slots:
 		_slots[id].set_selected(id == _selected)
@@ -87,6 +95,63 @@ func _refresh_talk() -> void:
 		button.disabled = _run.has_asked(_selected, q_id)  # once per question per run
 		button.pressed.connect(func(): question_requested.emit(_selected, q_id))
 		questions.add_child(button)
+	questions.add_child(_make_evidence_menu())
+
+
+# "Ask about..." drop-down: every object/trace the player has logged and not
+# yet asked this NPC about.
+func _make_evidence_menu() -> MenuButton:
+	var options := _run.evidence_options(_selected)
+	var menu := MenuButton.new()
+	menu.flat = false
+	menu.text = "Ask about..."
+	menu.disabled = options.is_empty()
+	menu.tooltip_text = "Objects and traces you've written down appear here."
+	var popup := menu.get_popup()
+	for i in options.size():
+		popup.add_item(str(options[i]["display_name"]), i)
+	popup.id_pressed.connect(func(id: int): evidence_requested.emit(_selected, str(options[id]["key"])))
+	return menu
+
+
+# Small clickable icons for the objects and traces at this place.
+func _refresh_items() -> void:
+	_clear(items_row)
+	var items := _run.items_here()
+	items_box.visible = not items.is_empty()
+	for item in items:
+		items_row.add_child(_make_item_button(item))
+
+
+func _make_item_button(item: Dictionary) -> Button:
+	var is_object: bool = item["kind"] == "object"
+	var out_of_place: bool = item["out_of_place"]
+	var button := Button.new()
+	button.theme_type_variation = &"ItemButton"
+	button.custom_minimum_size = Vector2(0, 40)
+	var text := str(item["name"]) if is_object else "Trace: " + str(item["name"])
+	if out_of_place:
+		text += "  (out of place!)"
+	button.text = text
+	var color := GameData.get_npc_color(str(item["owner"])) if is_object else Color(0.36, 0.39, 0.46)
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(8)
+	style.set_content_margin_all(8)
+	style.set_border_width_all(4 if out_of_place else 0)
+	style.border_color = Color(1.0, 0.8, 0.25)  # gold highlight for out-of-place objects
+	for state in ["normal", "hover", "pressed", "focus"]:
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	if item["known"]:
+		button.modulate.a = 0.55  # already in the notebook
+		button.tooltip_text = "Already in your notebook."
+	else:
+		button.tooltip_text = "Click to write this down."
+	button.pressed.connect(func(): item_pressed.emit(str(item["key"])))
+	return button
 
 
 func _on_slot_clicked(npc_id: String) -> void:

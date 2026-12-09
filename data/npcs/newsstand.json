@@ -32,7 +32,34 @@
 		"true": "laneway",
 		"lie": "newsstand"
 	},
-	"cover_ups": [],
+	"cover_ups": [
+		{
+			"slot": "fri_evening",
+			"location": "laneway",
+			"seen": "Nell dumps a stack of papers in the laneway bin.",
+			"trace": "Damp newsprint stuffed in the laneway bin",
+			"trace_lasts": 3,
+			"fits": [
+				"newsstand",
+				"bartender"
+			],
+			"moves_object": {
+				"object": "ledger",
+				"to": "laneway"
+			}
+		},
+		{
+			"slot": "thu_night",
+			"location": "newsstand",
+			"seen": "Nell burns a page of the ledger in a tin bucket.",
+			"trace": "Ash in a tin bucket, smelling of ink",
+			"trace_lasts": 2,
+			"fits": [
+				"newsstand",
+				"butcher"
+			]
+		}
+	],
 	"dialogue": {
 		"greetings": {
 			"morning": [
@@ -191,6 +218,98 @@
 			},
 			{
 				"text": "No one worth mentioning, really.",
+				"tag": "guilty"
+			}
+		]
+	},
+	"scene_traces": [
+		{
+			"id": "newsprint",
+			"text": "Newsprint smudges on the door handle",
+			"fits": [
+				"newsstand",
+				"bartender"
+			]
+		},
+		{
+			"id": "torn_page",
+			"text": "A torn page of the evening edition",
+			"fits": [
+				"newsstand",
+				"butcher"
+			]
+		}
+	],
+	"about_evidence": {
+		"object": [
+			{
+				"text": "My {item}! Where did you find it?",
+				"tag": "both"
+			},
+			{
+				"text": "Mine, naturally. I'd know it anywhere.",
+				"tag": "both"
+			},
+			{
+				"text": "Yes, mine. I use it daily.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Mine. Though I haven't looked at it lately.",
+				"tag": "guilty"
+			}
+		],
+		"moved": [
+			{
+				"text": "Funny, I thought I kept it at home.",
+				"tag": "both"
+			},
+			{
+				"text": "That shouldn't be there. Who touched it?",
+				"tag": "innocent"
+			},
+			{
+				"text": "Oh, I lent it to someone. Name escapes me.",
+				"tag": "guilty"
+			},
+			{
+				"text": "It wandered. Things do, around here.",
+				"tag": "guilty"
+			}
+		],
+		"trace": [
+			{
+				"text": "That could be anyone's, couldn't it?",
+				"tag": "both"
+			},
+			{
+				"text": "Sounds like my line of work, doesn't it?",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. I keep a tidy stand.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Maybe mine. I do get ink everywhere.",
+				"tag": "guilty"
+			}
+		],
+		"other": [
+			{
+				"text": "That belongs to {owner}, surely.",
+				"tag": "both"
+			},
+			{
+				"text": "I'd say {owner}. I notice these things.",
+				"tag": "both"
+			},
+			{
+				"text": "Definitely {owner}'s. I've seen them with it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{owner}'s, I suppose. I wouldn't swear to it.",
 				"tag": "guilty"
 			}
 		]

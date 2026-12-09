@@ -4,9 +4,10 @@ extends Control
 ##   Log    - everything, newest first
 ##   People - pick an NPC, see only notes involving them
 ##   Places - pick a location, see only notes from there
+##   Evidence - every object / trace / witnessed event found
 
 var _run: RunState
-var _view := "log"          # "log", "people" or "places"
+var _view := "log"          # "log", "people", "places" or "evidence"
 var _filter_id := ""        # the NPC / location picked in People / Places
 var _view_group := ButtonGroup.new()
 var _filter_group := ButtonGroup.new()
@@ -14,13 +15,14 @@ var _filter_group := ButtonGroup.new()
 @onready var log_button: Button = %LogButton
 @onready var people_button: Button = %PeopleButton
 @onready var places_button: Button = %PlacesButton
+@onready var evidence_button: Button = %EvidenceButton
 @onready var filters: HFlowContainer = %Filters
 @onready var hint_label: Label = %HintLabel
 @onready var notes_list: VBoxContainer = %NotesList
 
 
 func _ready() -> void:
-	var views := {"log": log_button, "people": people_button, "places": places_button}
+	var views := {"log": log_button, "people": people_button, "places": places_button, "evidence": evidence_button}
 	for view in views:
 		var button: Button = views[view]
 		button.toggle_mode = true
@@ -58,7 +60,7 @@ func _rebuild() -> void:
 		return
 	# Row of buttons to pick a person / place.
 	_clear(filters)
-	filters.visible = _view != "log"
+	filters.visible = _view == "people" or _view == "places"
 	if _view == "people":
 		for npc in GameData.get_all_npcs():
 			_add_filter(npc["id"], npc["name"])
@@ -69,6 +71,9 @@ func _rebuild() -> void:
 	# The notes, newest first.
 	_clear(notes_list)
 	hint_label.visible = false
+	if _view == "evidence":
+		_show_evidence()
+		return
 	if _view != "log" and _filter_id == "":
 		hint_label.text = "Pick %s above to see only their notes." % ("someone" if _view == "people" else "a place")
 		hint_label.visible = true
@@ -83,6 +88,38 @@ func _rebuild() -> void:
 	if shown == 0:
 		hint_label.text = "No notes yet."
 		hint_label.visible = true
+
+
+# The Evidence view: everything logged, newest first.
+func _show_evidence() -> void:
+	if _run.evidence.is_empty():
+		hint_label.text = "Nothing yet. Click objects and traces in a location to write them down."
+		hint_label.visible = true
+		return
+	for i in range(_run.evidence.size() - 1, -1, -1):
+		notes_list.add_child(_make_evidence(_run.evidence[i]))
+		notes_list.add_child(HSeparator.new())
+
+
+func _make_evidence(ev: Dictionary) -> RichTextLabel:
+	var when := "%s · %s" % [_run.slot_short(ev["slot"]), GameData.get_location_name(ev["location"])]
+	var marks := ""
+	if ev["strong"]:
+		marks += "  [color=#ffd166][b]STRONG[/b][/color]"
+	elif ev["kind"] == "trace":
+		marks += "  [color=#8e96a8]weak[/color]"
+	if ev["out_of_place"]:
+		marks += "  [color=#ffcc66][b]OUT OF PLACE[/b][/color]"
+	var names := ""
+	for i in ev["fits"].size():
+		names += (", " if i > 0 else "") + _run.npc_name(str(ev["fits"][i]))
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.text = "[b]%s[/b]%s\n[color=#9ea8bf]%s[/color]\nCould point to: %s" % [_esc(str(ev["display_name"])), marks, _esc(when), _esc(names)]
+	return label
 
 
 # Does this note belong in the current view?
@@ -115,7 +152,12 @@ func _make_note(note: Dictionary) -> RichTextLabel:
 	label.fit_content = true
 	label.scroll_active = false
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.text = "[color=#9ea8bf]%s[/color]\n%s" % [_esc(when), _esc(note["text"])]
+	var mark := ""
+	if note.get("strength", "") == "strong":
+		mark = "  [color=#ffd166][b]STRONG[/b][/color]"
+	elif note.get("strength", "") == "weak":
+		mark = "  [color=#8e96a8]weak[/color]"
+	label.text = "[color=#9ea8bf]%s[/color]%s\n%s" % [_esc(when), mark, _esc(note["text"])]
 	return label
 
 

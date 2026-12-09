@@ -1,7 +1,7 @@
 class_name RunState
 extends RefCounted
 ## One playthrough ("run"). Holds who the culprits are, what time it is,
-## which questions were asked, and the notebook notes.
+## which questions were asked, the evidence found, and the notebook notes.
 ## ALL game rules live here; the UI scripts just call these functions.
 
 ## The questions the player can ask (id -> button text).
@@ -13,24 +13,42 @@ const QUESTIONS := {
 }
 const DAY_NAMES := {"wed": "Wednesday", "thu": "Thursday", "fri": "Friday", "sat": "Saturday", "sun": "Sunday"}
 
+## Traces at the crime scene are there from the start and fade after this slot.
+const SCENE_TRACE_UNTIL := "fri_night"
+
 var culprits: Array[String] = []  # NPC ids of the real culprits (1 or 2)
 var slot_index := 0               # position in GameData.SLOT_IDS (0 = Thu morning)
 var chosen_location := ""         # where the player went this slot ("" = not yet)
-var asked := {}                   # "npc_id|question_id" -> true
+var asked := {}                   # "npc_id|question_id" (or "npc_id|ev:key") -> true
 var over := false                 # true once the run has ended
 var won := false
 var end_reason := ""
 
 ## The notebook. Each note is a Dictionary:
 ##   day (e.g. "thu"), slot (e.g. "thu_morning"), location (location id or ""),
-##   npcs (Array of NPC ids the note is about), text.
+##   npcs (Array of NPC ids the note is about), text,
+##   strength ("strong" = witnessed, "weak" = a trace, "" = neither).
 var notes: Array[Dictionary] = []
 
+## Everything the player has logged (objects, traces, witnessed events). Each is a
+## Dictionary: key, kind ("object"/"trace"/"event"), name, display_name, item,
+## owner, fits (NPC ids it could point to), location, slot, strong, out_of_place.
+var evidence: Array[Dictionary] = []
+
+## Events the player just witnessed on arrival (the location view shows them).
+var witnessed: Array[String] = []
+
 var _slept_at_hotel := false      # chose "sleep at the hotel" this night slot
+var _evidence_keys := {}          # key -> true, for evidence already logged
+var _objects: Dictionary = {}     # object id -> {"owner", "name", "home"}
+var _lab_traces: Array[Dictionary] = []  # this run's crime-scene traces
+var _cover_ups: Array[Dictionary] = []   # this run's cover-ups (one per culprit)
 
 
 func _init() -> void:
 	_pick_culprits()
+	_index_objects()
+	_plan_evidence()
 	var scene: String = GameData.get_location_name(GameData.MURDER_LOCATION).to_lower()
 	_add_note("The lab director was murdered at the %s on Wednesday night. You have until Sunday noon to name the culprit(s)." % scene,
 			[], GameData.MURDER_LOCATION, "wed_night")
@@ -84,17 +102,22 @@ func is_sleep_choice(location_id: String) -> bool:
 	return not over and chosen_location == "" and is_night_slot() and location_id == GameData.HOTEL_LOCATION
 
 
-## Player picks a location for this slot. Notes who is there.
+## Player picks a location for this slot. Notes who is there, and logs any
+## cover-up the player happens to witness.
 func go_to(location_id: String) -> void:
 	if over or chosen_location != "":
 		return
 	chosen_location = location_id
+	witnessed.clear()
 	var present := npcs_at(location_id)
 	var names: Array[String] = []
 	for id in present:
 		names.append(npc_name(id))
 	var text := "Nobody here." if present.is_empty() else _join_names(names) + " present."
 	_add_note(text, present, location_id)
+	for c in _cover_ups:
+		if c["slot_index"] == slot_index and c["location"] == location_id:
+			_witness(c)
 
 
 ## Player asks an NPC a question. Returns the answer ("" if not allowed).
@@ -141,6 +164,7 @@ func end_slot() -> String:
 	var message := ""
 	slot_index += 1
 	chosen_location = ""
+	witnessed.clear()
 	_slept_at_hotel = false
 	if was_night and slot_index < GameData.SLOT_IDS.size():
 		if at_hotel:
@@ -179,16 +203,138 @@ func has_asked(npc_id: String, question_id: String) -> bool:
 	return asked.has(npc_id + "|" + question_id)
 
 
+# ---------- Evidence: what is here, logging it, asking about it ----------
+
+## Objects and traces the player can see at the current location right now.
+## Each item: key, kind ("object"/"trace"), name, owner, fits, location,
+## out_of_place, known (already in the notebook).
+func items_here() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	var loc := chosen_location
+	if over or loc == "":
+		return items
+	# Objects (wherever they are right now).
+	for oid in _objects:
+		if object_location(oid) == loc:
+			var obj: Dictionary = _objects[oid]
+			var out := str(obj["home"]) != loc
+			var owner := str(obj["owner"])
+			items.append(_make_item("obj:%s@%s" % [oid, loc], "object", str(obj["name"]), owner, [owner], loc, out))
+	# Crime-scene traces: there from the start, gone after SCENE_TRACE_UNTIL.
+	if loc == GameData.MURDER_LOCATION and slot_index <= GameData.SLOT_IDS.find(SCENE_TRACE_UNTIL):
+		for t in _lab_traces:
+			items.append(_make_item("trace:%s:%s" % [t["npc"], t["id"]], "trace", str(t["text"]), str(t["npc"]), t["fits"], loc, false))
+	# Traces left behind by a cover-up, for a few slots after it happened.
+	for c in _cover_ups:
+		if c["location"] == loc and slot_index > c["slot_index"] and slot_index <= c["slot_index"] + c["lasts"]:
+			items.append(_make_item(str(c["key"]) + ":trace", "trace", str(c["trace"]), str(c["npc"]), c["fits"], loc, false))
+	return items
+
+
+## Where an object is right now (its home, unless a cover-up has moved it).
+func object_location(object_id: String) -> String:
+	if not _objects.has(object_id):
+		return ""
+	var loc := str(_objects[object_id]["home"])
+	for c in _cover_ups:
+		var moves: Dictionary = c["moves"]
+		if not moves.is_empty() and moves["object"] == object_id and slot_index >= c["slot_index"]:
+			loc = str(moves["to"])
+	return loc
+
+
+## Player clicks an object / trace to write it down. Returns true if newly logged.
+func log_item(key: String) -> bool:
+	if over or chosen_location == "" or _evidence_keys.has(key):
+		return false
+	for item in items_here():
+		if item["key"] != key:
+			continue
+		var place := _the_place(chosen_location)
+		var text: String
+		var strength := ""
+		var display := str(item["name"])
+		var about: Array = item["fits"]
+		if item["kind"] == "object":
+			if item["out_of_place"]:
+				var home := _the_place(str(_objects[_object_id_of(key)]["home"]))
+				text = "Out of place: %s, found in %s. It belongs at %s." % [item["name"], place, home]
+				display = "%s (found in %s)" % [item["name"], place]
+			else:
+				text = "Noted: %s (%s)." % [item["name"], place]
+		else:
+			text = "Trace at %s: %s." % [place, str(item["name"]).to_lower()]
+			strength = "weak"
+		_add_evidence(item, display, str(item["name"]).to_lower(), false)
+		_add_note(text, about, chosen_location, "", strength)
+		return true
+	return false
+
+
+## Evidence the player could ask this NPC about (not asked yet).
+func evidence_options(npc_id: String) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	for ev in evidence:
+		if not asked.has(npc_id + "|ev:" + str(ev["key"])):
+			options.append(ev)
+	return options
+
+
+## Player asks an NPC about a piece of evidence. Returns the answer ("" if not allowed).
+func ask_about(npc_id: String, evidence_key: String) -> String:
+	if over or chosen_location == "" or not npcs_at(chosen_location).has(npc_id):
+		return ""
+	var ask_key := npc_id + "|ev:" + evidence_key
+	if asked.has(ask_key):
+		return ""
+	var ev := _find_evidence(evidence_key)
+	if ev.is_empty():
+		return ""
+	asked[ask_key] = true
+	var owner := str(ev["owner"])
+	var fits: Array = ev["fits"]
+	var fills := {"{item}": str(ev["item"])}
+	var pool := "other"
+	if ev["kind"] == "object" and owner == npc_id:
+		# Their own object. If it's out of place they must explain it.
+		pool = "moved" if ev["out_of_place"] else "object"
+	elif ev["kind"] != "object" and (owner == npc_id or fits.has(npc_id)):
+		pool = "trace"  # something that could point to them
+	if pool == "other":
+		fills["{owner}"] = _first_name(_pointed_at(npc_id, ev))
+	var fallbacks := {
+		"object": "Yes, that's mine.", "moved": "I must have left it there.",
+		"trace": "I've never seen that before.", "other": "Looks like {owner}'s to me.",
+	}
+	var answer := _say(npc_id, pool, str(fallbacks[pool]), fills, "about_evidence")
+	var involved: Array[String] = [npc_id]
+	for id in fits:
+		if not involved.has(id):
+			involved.append(id)
+	_add_note("%s (about %s): '%s'" % [npc_name(npc_id), ev["name"], answer], involved, chosen_location)
+	return answer
+
+
 # ---------- Looking things up ----------
+
+## Where an NPC is during a slot (default: now). A culprit carrying out their
+## cover-up is at the cover-up location instead of their usual routine.
+func npc_location(npc_id: String, slot_id: String = "") -> String:
+	var slot := slot_id if slot_id != "" else current_slot_id()
+	var idx := GameData.SLOT_IDS.find(slot)
+	for c in _cover_ups:
+		if c["npc"] == npc_id and c["slot_index"] == idx:
+			return str(c["location"])
+	return GameData.where_is(npc_id, slot)
+
 
 ## NPC ids who are at this location during the current slot.
 func npcs_at(location_id: String) -> Array[String]:
 	var result: Array[String] = []
-	var slot := current_slot_id()
-	if slot == "":
+	if current_slot_id() == "":
 		return result
 	for npc in GameData.get_all_npcs():
-		if GameData.where_is(npc["id"], slot) == location_id:
+		if npc_location(npc["id"]) == location_id:
 			result.append(npc["id"])
 	return result
 
@@ -208,10 +354,131 @@ func culprit_names() -> PackedStringArray:
 	return names
 
 
+## Testing aid (F1): culprits, their lab traces and their cover-ups.
+func debug_summary() -> String:
+	var text := "Culprits: " + ", ".join(culprit_names())
+	for t in _lab_traces:
+		text += "\nLab trace: \"%s\" fits %s" % [t["text"], _csv(t["fits"])]
+	for c in _cover_ups:
+		text += "\nCover-up: %s at %s, %s (trace lasts %d)" % [npc_name(c["npc"]), c["location"], GameData.SLOT_IDS[c["slot_index"]], c["lasts"]]
+	return text
+
+
+# ---------- Private: evidence ----------
+
+# Remember every object in the NPC files (id -> owner, name, home).
+func _index_objects() -> void:
+	for npc in GameData.get_all_npcs():
+		for obj in npc["objects"]:
+			_objects[str(obj["id"])] = {"owner": npc["id"], "name": str(obj["name"]), "home": str(obj["home"])}
+
+
+# At the start of a run: each culprit leaves one trace at the lab, and one of
+# their cover-ups is chosen to happen.
+func _plan_evidence() -> void:
+	for npc_id in culprits:
+		var npc := GameData.get_npc(npc_id)
+		var traces = npc.get("scene_traces", [])
+		if typeof(traces) == TYPE_ARRAY and not traces.is_empty():
+			var t: Dictionary = traces.pick_random()
+			_lab_traces.append({
+				"npc": npc_id, "id": str(t.get("id", "trace")), "text": str(t.get("text", "")),
+				"fits": _fits_of(npc_id, t.get("fits", [])),
+			})
+		var options = npc.get("cover_ups", [])
+		if typeof(options) != TYPE_ARRAY or options.is_empty():
+			continue
+		var index := randi() % options.size()
+		var c: Dictionary = options[index]
+		var slot := GameData.SLOT_IDS.find(str(c.get("slot", "")))
+		if slot < 0:
+			continue
+		var moves = c.get("moves_object", {})
+		_cover_ups.append({
+			"npc": npc_id, "key": "cover:%s:%d" % [npc_id, index], "slot_index": slot,
+			"location": str(c.get("location", "")), "seen": str(c.get("seen", "")),
+			"trace": str(c.get("trace", "")), "lasts": int(c.get("trace_lasts", 1)),
+			"fits": _fits_of(npc_id, c.get("fits", [])),
+			"moves": moves if typeof(moves) == TYPE_DICTIONARY else {},
+		})
+
+
+# NPC ids a trace could point to: always the owner, plus any other known NPCs listed.
+func _fits_of(owner: String, raw) -> Array[String]:
+	var ids: Array[String] = [owner]
+	if typeof(raw) == TYPE_ARRAY:
+		for id in raw:
+			if not ids.has(str(id)) and not GameData.get_npc(str(id)).is_empty():
+				ids.append(str(id))
+	return ids
+
+
+func _make_item(key: String, kind: String, item_name: String, owner: String, fits: Array, location: String, out_of_place: bool) -> Dictionary:
+	return {
+		"key": key, "kind": kind, "name": item_name, "owner": owner, "fits": fits,
+		"location": location, "out_of_place": out_of_place, "known": _evidence_keys.has(key),
+	}
+
+
+# The player sees a cover-up happen: a strong note plus an evidence entry.
+func _witness(c: Dictionary) -> void:
+	var text := str(c["seen"])
+	witnessed.append(text)
+	var place := _the_place(str(c["location"]))
+	var item := _make_item(str(c["key"]) + ":event", "event", "Saw %s at %s" % [_first_name(c["npc"]), place],
+			str(c["npc"]), [c["npc"]], str(c["location"]), false)
+	_add_evidence(item, str(item["name"]), "what you saw", true)
+	_add_note("You witness it: " + text, [c["npc"]], str(c["location"]), "", "strong")
+
+
+func _add_evidence(item: Dictionary, display_name: String, item_text: String, strong: bool) -> void:
+	_evidence_keys[item["key"]] = true
+	evidence.append({
+		"key": item["key"], "kind": item["kind"], "name": item["name"], "display_name": display_name,
+		"item": item_text, "owner": item["owner"], "fits": item["fits"], "location": item["location"],
+		"slot": current_slot_id(), "strong": strong, "out_of_place": item["out_of_place"],
+	})
+
+
+func _find_evidence(key: String) -> Dictionary:
+	for ev in evidence:
+		if ev["key"] == key:
+			return ev
+	return {}
+
+
+# "obj:apron@laneway" -> "apron"
+func _object_id_of(key: String) -> String:
+	return key.trim_prefix("obj:").get_slice("@", 0)
+
+
+# Who an NPC says a thing "looks like it belongs to": objects and events point at
+# the owner; for a trace, one of the NPCs it fits (other than the person asked).
+func _pointed_at(asked_npc: String, ev: Dictionary) -> String:
+	if ev["kind"] != "trace":
+		return str(ev["owner"])
+	var candidates: Array[String] = []
+	for id in ev["fits"]:
+		if id != asked_npc:
+			candidates.append(id)
+	return str(candidates.pick_random()) if not candidates.is_empty() else str(ev["owner"])
+
+
+func _first_name(npc_id: String) -> String:
+	return npc_name(npc_id).get_slice(" ", 0)
+
+
+func _csv(ids: Array) -> String:
+	var out := ""
+	for i in ids.size():
+		out += (", " if i > 0 else "") + npc_name(str(ids[i]))
+	return out
+
+
 # ---------- Private: notes ----------
 
 # Adds a structured note. slot_override is only for notes outside the 16 slots.
-func _add_note(text: String, npc_ids: Array, location_id: String, slot_override: String = "") -> void:
+func _add_note(text: String, npc_ids: Array, location_id: String, slot_override: String = "", strength: String = "") -> void:
 	var slot := slot_override if slot_override != "" else current_slot_id()
 	notes.append({
 		"day": slot.split("_")[0],
@@ -219,6 +486,7 @@ func _add_note(text: String, npc_ids: Array, location_id: String, slot_override:
 		"location": location_id,
 		"npcs": npc_ids.duplicate(),
 		"text": text,
+		"strength": strength,
 	})
 
 
@@ -257,13 +525,14 @@ func _other_culprit(npc_id: String) -> String:
 # The wording is picked from the NPC's dialogue data (see _say).
 func _answer_where(npc_id: String, mentions: Array[String]) -> String:
 	if not is_culprit(npc_id):
-		return _say(npc_id, "where", "I was at {location}.", _the_place(_truth_location(npc_id)))
+		return _say(npc_id, "where", "I was at {location}.", {"{location}": _the_place(_truth_location(npc_id))})
 	var lie := str(GameData.get_npc(culprits[0])["wednesday_alibi"]["lie"])
 	var partner := _other_culprit(npc_id)
 	if partner == "":
-		return _say(npc_id, "where", "I was at {location}.", _the_place(lie))
+		return _say(npc_id, "where", "I was at {location}.", {"{location}": _the_place(lie)})
 	mentions.append(partner)
-	return _say(npc_id, "where_with", "I was at {location}, with {names}.", _the_place(lie), npc_name(partner))
+	return _say(npc_id, "where_with", "I was at {location}, with {names}.",
+			{"{location}": _the_place(lie), "{names}": npc_name(partner)})
 
 
 # Q2. Innocents name who really shared their location. Culprits name only
@@ -274,7 +543,7 @@ func _answer_who(npc_id: String, mentions: Array[String]) -> String:
 		if partner == "":
 			return _say(npc_id, "nobody", "Nobody, really.")
 		mentions.append(partner)
-		return _say(npc_id, "who", "I saw {names}.", "", npc_name(partner))
+		return _say(npc_id, "who", "I saw {names}.", {"{names}": npc_name(partner)})
 	var seen: Array[String] = []
 	for npc in GameData.get_all_npcs():
 		var other: String = npc["id"]
@@ -283,7 +552,7 @@ func _answer_who(npc_id: String, mentions: Array[String]) -> String:
 			mentions.append(other)
 	if seen.is_empty():
 		return _say(npc_id, "nobody", "Nobody, it was quiet.")
-	return _say(npc_id, "who", "I saw {names}.", "", _join_names(seen))
+	return _say(npc_id, "who", "I saw {names}.", {"{names}": _join_names(seen)})
 
 
 # ---------- Private: dialogue wording ----------
@@ -299,11 +568,15 @@ func _dialogue(npc_id: String) -> Dictionary:
 	return d if typeof(d) == TYPE_DICTIONARY else {}
 
 
-# One random line from the NPC's pool (e.g. "where"), with {location} / {names}
-# filled in. Falls back to `fallback` if the pool is empty.
-func _say(npc_id: String, pool: String, fallback: String, location: String = "", names: String = "") -> String:
-	var line := _pick_line(npc_id, _dialogue(npc_id).get(pool, []), fallback)
-	return line.replace("{location}", location).replace("{names}", names)
+# One random line from the NPC's pool (e.g. "where" in "dialogue"), with the
+# {placeholders} in `fills` replaced. Falls back to `fallback` if the pool is empty.
+func _say(npc_id: String, pool: String, fallback: String, fills: Dictionary = {}, section: String = "dialogue") -> String:
+	var data = GameData.get_npc(npc_id).get(section, {})
+	var lines = data.get(pool, []) if typeof(data) == TYPE_DICTIONARY else []
+	var line := _pick_line(npc_id, lines, fallback)
+	for token in fills:
+		line = line.replace(str(token), str(fills[token]))
+	return line
 
 
 # Picks a random line the NPC may say: tag "both", or the tag matching whether

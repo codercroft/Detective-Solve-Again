@@ -33,3 +33,11 @@ are reported with the file name instead of crashing.
 - `nobody` - "Who did you see?" when they saw nobody.
 
 Add a line to any list and it shows up in game. Mistakes (missing tag, missing placeholder, typo'd section name) are reported in red by the data check screen (`scenes/main.tscn`). Only answers go in the notebook; greetings and idle lines don't.
+
+## Evidence (in each NPC file)
+- `objects` - things the NPC owns, each with an `id` (unique across ALL NPCs), `name` and `home` location. They show in their home location as small icons; click one to write it down. If a cover-up moves it, it shows (highlighted) at its new place.
+- `scene_traces` - 2+ traces `{ "id", "text", "fits": [npc ids] }`. At the start of a run each culprit leaves ONE of theirs at the lab, from Thursday morning until after Friday night. `fits` lists the NPCs the trace could point to (include the owner).
+- `cover_ups` - 2+ events `{ "slot", "location", "seen", "trace", "trace_lasts", "fits" (optional), "moves_object": { "object": id, "to": location } (optional) }`. Each culprit does ONE of theirs per run (put them on Thursday/Friday). Being at that place in that slot shows `seen` (a strong note); for the next `trace_lasts` slots the place shows `trace` instead (weak); then nothing. The NPC is at the cover-up location during that slot instead of their routine.
+- `about_evidence` - what they say when asked about evidence (lines tagged like dialogue): `object` (their own, in place), `moved` (their own, out of place - they must explain it), `trace` (something that could point to them), `other` (someone else's; use `{owner}`, and `{item}` anywhere).
+
+Everything logged shows in the notebook's **Evidence** view and becomes an "Ask about..." choice for every NPC. Press **F1** in game to see the culprits, their lab traces and their cover-ups.

@@ -32,7 +32,34 @@
 		"true": "laneway",
 		"lie": "bar"
 	},
-	"cover_ups": [],
+	"cover_ups": [
+		{
+			"slot": "fri_night",
+			"location": "lab",
+			"seen": "Ivan scrubs the keycard log until the screen goes blank.",
+			"trace": "A spotless terminal and a fresh smell of cleaner",
+			"trace_lasts": 3,
+			"fits": [
+				"janitor",
+				"butcher"
+			]
+		},
+		{
+			"slot": "thu_evening",
+			"location": "laneway",
+			"seen": "Ivan slips the master keycard down a drain.",
+			"trace": "A wet keycard-sized scrape by the drain",
+			"trace_lasts": 2,
+			"fits": [
+				"janitor",
+				"bartender"
+			],
+			"moves_object": {
+				"object": "keycard",
+				"to": "laneway"
+			}
+		}
+	],
 	"dialogue": {
 		"greetings": {
 			"morning": [
@@ -191,6 +218,98 @@
 			},
 			{
 				"text": "Nobody. I keep my head down.",
+				"tag": "guilty"
+			}
+		]
+	},
+	"scene_traces": [
+		{
+			"id": "mop_water",
+			"text": "Mop water by the office door",
+			"fits": [
+				"janitor",
+				"butcher"
+			]
+		},
+		{
+			"id": "key_scratch",
+			"text": "A master key scratch on the lock",
+			"fits": [
+				"janitor",
+				"newsstand"
+			]
+		}
+	],
+	"about_evidence": {
+		"object": [
+			{
+				"text": "Mine. I'd know it anywhere.",
+				"tag": "both"
+			},
+			{
+				"text": "My {item}. I'd like it back.",
+				"tag": "both"
+			},
+			{
+				"text": "Yes, mine. It lives where I left it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Mine. Why? Did someone report it?",
+				"tag": "guilty"
+			}
+		],
+		"moved": [
+			{
+				"text": "That's... not where it should be.",
+				"tag": "both"
+			},
+			{
+				"text": "Weird. Someone moved it. Not me.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Must've dropped it on my rounds.",
+				"tag": "guilty"
+			},
+			{
+				"text": "Fell out of my pocket, probably. Long shifts.",
+				"tag": "guilty"
+			}
+		],
+		"trace": [
+			{
+				"text": "Could be mine. I clean up after everyone.",
+				"tag": "both"
+			},
+			{
+				"text": "That's a janitor's mess. Or anyone's.",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. I'd have cleaned it.",
+				"tag": "innocent"
+			},
+			{
+				"text": "Maybe mine. I'm not perfect.",
+				"tag": "guilty"
+			}
+		],
+		"other": [
+			{
+				"text": "Looks like {owner}'s to me.",
+				"tag": "both"
+			},
+			{
+				"text": "Not mine. Try {owner}.",
+				"tag": "both"
+			},
+			{
+				"text": "That's {owner}'s, no question.",
+				"tag": "innocent"
+			},
+			{
+				"text": "{owner}'s, probably. I really couldn't say.",
 				"tag": "guilty"
 			}
 		]
