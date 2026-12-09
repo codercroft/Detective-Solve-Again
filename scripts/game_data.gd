@@ -5,6 +5,7 @@ extends Node
 
 const LOCATIONS_PATH := "res://data/locations.json"
 const NPC_DIR := "res://data/npcs/"
+const SECRETS_PATH := "res://data/secrets.json"
 
 ## Where the murder happened (a location id in locations.json).
 const MURDER_LOCATION := "lab"
@@ -38,13 +39,14 @@ const TIMES_OF_DAY := ["morning", "noon", "afternoon", "evening", "night"]
 const LINE_TAGS := ["innocent", "guilty", "both"]
 ## Placeholders an answer line must contain, or the fact gets lost.
 ## Sections of "about_evidence" (what an NPC says when asked about evidence).
-const EVIDENCE_POOLS := ["object", "moved", "trace", "other"]
+const EVIDENCE_POOLS := ["object", "moved", "trace", "other", "secret"]
 const REQUIRED_PLACEHOLDERS := {"where": ["{location}"], "where_with": ["{location}", "{names}"], "who": ["{names}"]}
 
 var _locations: Dictionary = {}  # location id -> display name
 var _location_data: Dictionary = {}  # location id -> {"pos": Vector2 (0-100 %), "color": Color}
 var _npcs: Dictionary = {}       # npc id -> npc data
 var _npc_files: Dictionary = {}  # npc id -> file name (for error messages)
+var _secrets: Array = []         # validated secrets (see data/secrets.json)
 var _errors: Array[String] = []
 
 
@@ -58,9 +60,11 @@ func reload() -> void:
 	_location_data.clear()
 	_npcs.clear()
 	_npc_files.clear()
+	_secrets.clear()
 	_errors.clear()
 	_load_locations()
 	_load_npcs()
+	_load_secrets()
 	for e in _errors:
 		printerr("[GameData] ", e)
 	print("[GameData] Loaded %d location(s), %d NPC(s), %d error(s)." % [_locations.size(), _npcs.size(), _errors.size()])
@@ -90,6 +94,11 @@ func has_location(id: String) -> bool:
 
 func get_location_name(id: String) -> String:
 	return _locations.get(id, "(unknown: %s)" % id)
+
+
+## All valid secrets from secrets.json (each a Dictionary).
+func get_secrets() -> Array:
+	return _secrets
 
 
 ## Map position as percent of the map (x 0-100, y 0-100).
@@ -274,20 +283,7 @@ func _validate_evidence_fields(data: Dictionary, p: Array[String]) -> void:
 		if typeof(c) != TYPE_DICTIONARY:
 			p.append("%s must be an object." % where)
 			continue
-		if not SLOT_IDS.has(c.get("slot")):
-			p.append("%s needs a valid \"slot\" (e.g. \"fri_night\")." % where)
-		_check_location(p, c.get("location"), where + " \"location\"")
-		for f in ["seen", "trace"]:
-			if typeof(c.get(f)) != TYPE_STRING:
-				p.append("%s is missing text field \"%s\"." % [where, f])
-		if not (typeof(c.get("trace_lasts")) in [TYPE_INT, TYPE_FLOAT]) or float(c.get("trace_lasts", 0)) < 1.0:
-			p.append("%s needs \"trace_lasts\" (a number of slots, 1 or more)." % where)
-		if c.has("moves_object"):
-			var m = c["moves_object"]
-			if typeof(m) != TYPE_DICTIONARY or typeof(m.get("object")) != TYPE_STRING:
-				p.append("%s \"moves_object\" needs {\"object\": id, \"to\": location}." % where)
-			else:
-				_check_location(p, m.get("to"), where + " moves_object \"to\"")
+		_validate_event(c, where, p)
 
 	if data.has("about_evidence"):
 		var section = data["about_evidence"]
@@ -298,7 +294,25 @@ func _validate_evidence_fields(data: Dictionary, p: Array[String]) -> void:
 			if EVIDENCE_POOLS.has(key):
 				_validate_lines(section[key], "about_evidence \"%s\"" % key, [], p)
 			else:
-				p.append("about_evidence has an unknown section \"%s\" (use object, moved, trace, other)." % key)
+				p.append("about_evidence has an unknown section \"%s\" (use object, moved, trace, other, secret)." % key)
+
+
+# Checks an event written like a cover-up (also used for a secret's "suspicious" part).
+func _validate_event(c: Dictionary, where: String, p: Array[String]) -> void:
+	if not SLOT_IDS.has(c.get("slot")):
+		p.append("%s needs a valid \"slot\" (e.g. \"fri_night\")." % where)
+	_check_location(p, c.get("location"), where + " \"location\"")
+	for f in ["seen", "trace"]:
+		if typeof(c.get(f)) != TYPE_STRING:
+			p.append("%s is missing text field \"%s\"." % [where, f])
+	if not (typeof(c.get("trace_lasts")) in [TYPE_INT, TYPE_FLOAT]) or float(c.get("trace_lasts", 0)) < 1.0:
+		p.append("%s needs \"trace_lasts\" (a number of slots, 1 or more)." % where)
+	if c.has("moves_object"):
+		var m = c["moves_object"]
+		if typeof(m) != TYPE_DICTIONARY or typeof(m.get("object")) != TYPE_STRING:
+			p.append("%s \"moves_object\" needs {\"object\": id, \"to\": location}." % where)
+		else:
+			_check_location(p, m.get("to"), where + " moves_object \"to\"")
 
 
 # Checks that touch several NPCs (run after every file is loaded).
@@ -396,3 +410,119 @@ func _type_word(t: int) -> String:
 		TYPE_ARRAY: return "a list [ ]"
 		TYPE_DICTIONARY: return "an object { }"
 	return "another type"
+
+
+# ---------- Secrets (red herrings) ----------
+
+func _load_secrets() -> void:
+	var data = _read_json(SECRETS_PATH)
+	if data == null:
+		return
+	if typeof(data) != TYPE_DICTIONARY or typeof(data.get("secrets")) != TYPE_ARRAY:
+		_err("secrets.json", "Expected an object with a \"secrets\" list.")
+		return
+	var seen_ids := {}
+	for i in data["secrets"].size():
+		var secret = data["secrets"][i]
+		var label := "Secret #%d" % (i + 1)
+		if typeof(secret) == TYPE_DICTIONARY and typeof(secret.get("id")) == TYPE_STRING:
+			label = "Secret \"%s\"" % secret["id"]
+		var problems := _validate_secret(secret)
+		for problem in problems:
+			_err("secrets.json", "%s: %s" % [label, problem])
+		if problems.size() > 0:
+			continue
+		if seen_ids.has(secret["id"]):
+			_err("secrets.json", "%s: id is used more than once." % label)
+			continue
+		seen_ids[secret["id"]] = true
+		_secrets.append(secret)
+	# Every NPC needs at least one, or they can never be a red herring.
+	for npc_id in _npcs:
+		var has_one := false
+		for secret in _secrets:
+			if secret["holder"] == npc_id:
+				has_one = true
+		if not has_one:
+			_err("secrets.json", "NPC \"%s\" has no secret, so they can never be a red herring." % npc_id)
+
+
+func _validate_secret(secret) -> Array[String]:
+	var p: Array[String] = []
+	if typeof(secret) != TYPE_DICTIONARY:
+		p.append("must be an object { ... }.")
+		return p
+	for f in ["id", "holder", "title"]:
+		if typeof(secret.get(f)) != TYPE_STRING:
+			p.append("missing text field \"%s\"." % f)
+	if typeof(secret.get("holder")) == TYPE_STRING and not _npcs.has(secret["holder"]):
+		p.append("\"holder\" \"%s\" is not a loaded NPC." % secret["holder"])
+	var slots_used: Array = []  # a holder can't be in two places in one slot
+
+	if typeof(secret.get("overrides")) != TYPE_ARRAY:
+		p.append("\"overrides\" must be a list of { \"slot\", \"location\" }.")
+	else:
+		for i in secret["overrides"].size():
+			var o = secret["overrides"][i]
+			var where := "overrides[%d]" % i
+			if typeof(o) != TYPE_DICTIONARY or not SLOT_IDS.has(o.get("slot")):
+				p.append("%s needs a valid \"slot\"." % where)
+				continue
+			_check_location(p, o.get("location"), where + " \"location\"")
+			slots_used.append(o["slot"])
+
+	if typeof(secret.get("suspicious")) != TYPE_DICTIONARY:
+		p.append("missing \"suspicious\" (an event written like a cover-up).")
+	else:
+		var event: Dictionary = secret["suspicious"]
+		_validate_event(event, "suspicious", p)
+		slots_used.append(event.get("slot"))
+		var move = event.get("moves_object")
+		if typeof(move) == TYPE_DICTIONARY and not _object_ids().has(move.get("object")):
+			p.append("suspicious moves_object uses unknown object \"%s\"." % move.get("object"))
+		_check_fits(event.get("fits", []), "suspicious", p)
+
+	if typeof(secret.get("reveal")) != TYPE_DICTIONARY:
+		p.append("missing \"reveal\" (where watching shows the innocent explanation).")
+	else:
+		var reveal: Dictionary = secret["reveal"]
+		if not SLOT_IDS.has(reveal.get("slot")):
+			p.append("reveal needs a valid \"slot\".")
+		elif SLOT_IDS.find(reveal["slot"]) >= SLOT_IDS.find("sun_morning"):
+			p.append("reveal slot \"%s\" is too late; it must happen before Sunday morning." % reveal["slot"])
+		_check_location(p, reveal.get("location"), "reveal \"location\"")
+		for f in ["seen", "explanation"]:
+			if typeof(reveal.get(f)) != TYPE_STRING:
+				p.append("reveal is missing text field \"%s\"." % f)
+		slots_used.append(reveal.get("slot"))
+
+	for slot in slots_used:
+		if slots_used.count(slot) > 1:
+			p.append("slot \"%s\" is used twice (overrides, suspicious and reveal need different slots)." % slot)
+			break
+
+	if secret.has("scene_trace"):
+		var t = secret["scene_trace"]
+		if typeof(t) != TYPE_DICTIONARY or typeof(t.get("id")) != TYPE_STRING or typeof(t.get("text")) != TYPE_STRING:
+			p.append("scene_trace needs { \"id\", \"text\", \"fits\" }.")
+		else:
+			_check_fits(t.get("fits", []), "scene_trace", p)
+	return p
+
+
+func _check_fits(fits, label: String, p: Array[String]) -> void:
+	if typeof(fits) != TYPE_ARRAY:
+		p.append("%s \"fits\" must be a list of NPC ids." % label)
+		return
+	for id in fits:
+		if not _npcs.has(id):
+			p.append("%s \"fits\" lists unknown NPC \"%s\"." % [label, id])
+
+
+func _object_ids() -> Array:
+	var ids: Array = []
+	for npc in _npcs.values():
+		for obj in npc["objects"]:
+			if typeof(obj) == TYPE_DICTIONARY:
+				ids.append(obj.get("id"))
+	return ids

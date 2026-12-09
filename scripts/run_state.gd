@@ -27,12 +27,14 @@ var end_reason := ""
 ## The notebook. Each note is a Dictionary:
 ##   day (e.g. "thu"), slot (e.g. "thu_morning"), location (location id or ""),
 ##   npcs (Array of NPC ids the note is about), text,
-##   strength ("strong" = witnessed, "weak" = a trace, "" = neither).
+##   strength ("strong" = witnessed, "weak" = a trace, "" = neither),
+##   secret (id of the red-herring secret it comes from, or "").
 var notes: Array[Dictionary] = []
 
 ## Everything the player has logged (objects, traces, witnessed events). Each is a
 ## Dictionary: key, kind ("object"/"trace"/"event"), name, display_name, item,
-## owner, fits (NPC ids it could point to), location, slot, strong, out_of_place.
+## owner, fits (NPC ids it could point to), location, slot, strong, out_of_place,
+## secret (id of the red-herring secret it comes from, or "").
 var evidence: Array[Dictionary] = []
 
 ## Events the player just witnessed on arrival (the location view shows them).
@@ -42,13 +44,19 @@ var _slept_at_hotel := false      # chose "sleep at the hotel" this night slot
 var _evidence_keys := {}          # key -> true, for evidence already logged
 var _objects: Dictionary = {}     # object id -> {"owner", "name", "home"}
 var _lab_traces: Array[Dictionary] = []  # this run's crime-scene traces
-var _cover_ups: Array[Dictionary] = []   # this run's cover-ups (one per culprit)
+var _events: Array[Dictionary] = []      # this run's events: culprit cover-ups AND secrets' suspicious events
+var _dealt: Array[Dictionary] = []       # the secrets dealt to innocent NPCs this run
+
+## secret id -> explanation text, once the player has seen that secret's reveal.
+## Notes and evidence from a revealed secret are shown as "explained".
+var explanations: Dictionary = {}
 
 
 func _init() -> void:
 	_pick_culprits()
 	_index_objects()
 	_plan_evidence()
+	_deal_secrets()
 	var scene: String = GameData.get_location_name(GameData.MURDER_LOCATION).to_lower()
 	_add_note("The lab director was murdered at the %s on Wednesday night. You have until Sunday noon to name the culprit(s)." % scene,
 			[], GameData.MURDER_LOCATION, "wed_night")
@@ -115,9 +123,13 @@ func go_to(location_id: String) -> void:
 		names.append(npc_name(id))
 	var text := "Nobody here." if present.is_empty() else _join_names(names) + " present."
 	_add_note(text, present, location_id)
-	for c in _cover_ups:
-		if c["slot_index"] == slot_index and c["location"] == location_id:
-			_witness(c)
+	for e in _events:
+		if e["slot_index"] == slot_index and e["location"] == location_id:
+			_witness(e)
+	for secret in _dealt:
+		var reveal: Dictionary = secret["reveal"]
+		if reveal["slot_index"] == slot_index and reveal["location"] == location_id:
+			_reveal(secret)
 
 
 ## Player asks an NPC a question. Returns the answer ("" if not allowed).
@@ -219,15 +231,15 @@ func items_here() -> Array[Dictionary]:
 			var obj: Dictionary = _objects[oid]
 			var out := str(obj["home"]) != loc
 			var owner := str(obj["owner"])
-			items.append(_make_item("obj:%s@%s" % [oid, loc], "object", str(obj["name"]), owner, [owner], loc, out))
+			items.append(_make_item("obj:%s@%s" % [oid, loc], "object", str(obj["name"]), owner, [owner], loc, out, _mover_secret(oid) if out else ""))
 	# Crime-scene traces: there from the start, gone after SCENE_TRACE_UNTIL.
 	if loc == GameData.MURDER_LOCATION and slot_index <= GameData.SLOT_IDS.find(SCENE_TRACE_UNTIL):
 		for t in _lab_traces:
-			items.append(_make_item("trace:%s:%s" % [t["npc"], t["id"]], "trace", str(t["text"]), str(t["npc"]), t["fits"], loc, false))
+			items.append(_make_item("trace:%s:%s" % [t["npc"], t["id"]], "trace", str(t["text"]), str(t["npc"]), t["fits"], loc, false, str(t.get("secret", ""))))
 	# Traces left behind by a cover-up, for a few slots after it happened.
-	for c in _cover_ups:
+	for c in _events:
 		if c["location"] == loc and slot_index > c["slot_index"] and slot_index <= c["slot_index"] + c["lasts"]:
-			items.append(_make_item(str(c["key"]) + ":trace", "trace", str(c["trace"]), str(c["npc"]), c["fits"], loc, false))
+			items.append(_make_item(str(c["key"]) + ":trace", "trace", str(c["trace"]), str(c["npc"]), c["fits"], loc, false, str(c["secret"])))
 	return items
 
 
@@ -236,7 +248,7 @@ func object_location(object_id: String) -> String:
 	if not _objects.has(object_id):
 		return ""
 	var loc := str(_objects[object_id]["home"])
-	for c in _cover_ups:
+	for c in _events:
 		var moves: Dictionary = c["moves"]
 		if not moves.is_empty() and moves["object"] == object_id and slot_index >= c["slot_index"]:
 			loc = str(moves["to"])
@@ -266,7 +278,7 @@ func log_item(key: String) -> bool:
 			text = "Trace at %s: %s." % [place, str(item["name"]).to_lower()]
 			strength = "weak"
 		_add_evidence(item, display, str(item["name"]).to_lower(), false)
-		_add_note(text, about, chosen_location, "", strength)
+		_add_note(text, about, chosen_location, "", strength, str(item["secret"]))
 		return true
 	return false
 
@@ -300,18 +312,22 @@ func ask_about(npc_id: String, evidence_key: String) -> String:
 		pool = "moved" if ev["out_of_place"] else "object"
 	elif ev["kind"] != "object" and (owner == npc_id or fits.has(npc_id)):
 		pool = "trace"  # something that could point to them
+	var secret_id := str(ev["secret"])
+	if secret_id != "" and _holds_secret(npc_id, secret_id):
+		pool = "secret"  # it's THEIR secret: nervous and evasive
 	if pool == "other":
 		fills["{owner}"] = _first_name(_pointed_at(npc_id, ev))
 	var fallbacks := {
 		"object": "Yes, that's mine.", "moved": "I must have left it there.",
 		"trace": "I've never seen that before.", "other": "Looks like {owner}'s to me.",
+		"secret": "I'd rather not talk about that.",
 	}
 	var answer := _say(npc_id, pool, str(fallbacks[pool]), fills, "about_evidence")
 	var involved: Array[String] = [npc_id]
 	for id in fits:
 		if not involved.has(id):
 			involved.append(id)
-	_add_note("%s (about %s): '%s'" % [npc_name(npc_id), ev["name"], answer], involved, chosen_location)
+	_add_note("%s (about %s): '%s'" % [npc_name(npc_id), ev["name"], answer], involved, chosen_location, "", "", secret_id)
 	return answer
 
 
@@ -322,9 +338,19 @@ func ask_about(npc_id: String, evidence_key: String) -> String:
 func npc_location(npc_id: String, slot_id: String = "") -> String:
 	var slot := slot_id if slot_id != "" else current_slot_id()
 	var idx := GameData.SLOT_IDS.find(slot)
-	for c in _cover_ups:
+	for c in _events:
 		if c["npc"] == npc_id and c["slot_index"] == idx:
 			return str(c["location"])
+	# A secret's reveal and "unusual place" slots (red herrings).
+	for secret in _dealt:
+		if secret["holder"] != npc_id:
+			continue
+		var reveal: Dictionary = secret["reveal"]
+		if reveal["slot_index"] == idx:
+			return str(reveal["location"])
+		for o in secret["overrides"]:
+			if o["slot_index"] == idx:
+				return str(o["location"])
 	return GameData.where_is(npc_id, slot)
 
 
@@ -354,13 +380,24 @@ func culprit_names() -> PackedStringArray:
 	return names
 
 
-## Testing aid (F1): culprits, their lab traces and their cover-ups.
+## The reason a secret is harmless, once its reveal has been seen ("" until then).
+func explanation_for(secret_id: String) -> String:
+	return str(explanations.get(secret_id, ""))
+
+
+## Testing aid (F1): culprits, lab traces, cover-ups and each innocent's secret.
 func debug_summary() -> String:
 	var text := "Culprits: " + ", ".join(culprit_names())
 	for t in _lab_traces:
-		text += "\nLab trace: \"%s\" fits %s" % [t["text"], _csv(t["fits"])]
-	for c in _cover_ups:
-		text += "\nCover-up: %s at %s, %s (trace lasts %d)" % [npc_name(c["npc"]), c["location"], GameData.SLOT_IDS[c["slot_index"]], c["lasts"]]
+		text += "\nLab trace%s: \"%s\" fits %s" % [" (secret)" if t.get("secret", "") != "" else "", t["text"], _csv(t["fits"])]
+	for c in _events:
+		if c["secret"] == "":
+			text += "\nCover-up: %s at %s, %s (trace lasts %d)" % [npc_name(c["npc"]), c["location"], GameData.SLOT_IDS[c["slot_index"]], c["lasts"]]
+	for secret in _dealt:
+		var sus: Dictionary = secret["suspicious"]
+		var rev: Dictionary = secret["reveal"]
+		text += "\nSecret: %s - %s (shady: %s at %s; reveal: %s at %s)" % [npc_name(secret["holder"]), secret["title"],
+				GameData.SLOT_IDS[sus["slot_index"]], sus["location"], GameData.SLOT_IDS[rev["slot_index"]], rev["location"]]
 	return text
 
 
@@ -383,24 +420,104 @@ func _plan_evidence() -> void:
 			var t: Dictionary = traces.pick_random()
 			_lab_traces.append({
 				"npc": npc_id, "id": str(t.get("id", "trace")), "text": str(t.get("text", "")),
-				"fits": _fits_of(npc_id, t.get("fits", [])),
+				"fits": _fits_of(npc_id, t.get("fits", [])), "secret": "",
 			})
 		var options = npc.get("cover_ups", [])
 		if typeof(options) != TYPE_ARRAY or options.is_empty():
 			continue
 		var index: int = randi() % options.size()
-		var c: Dictionary = options[index]
-		var slot := GameData.SLOT_IDS.find(str(c.get("slot", "")))
-		if slot < 0:
-			continue
-		var moves = c.get("moves_object", {})
-		_cover_ups.append({
-			"npc": npc_id, "key": "cover:%s:%d" % [npc_id, index], "slot_index": slot,
-			"location": str(c.get("location", "")), "seen": str(c.get("seen", "")),
-			"trace": str(c.get("trace", "")), "lasts": int(c.get("trace_lasts", 1)),
-			"fits": _fits_of(npc_id, c.get("fits", [])),
-			"moves": moves if typeof(moves) == TYPE_DICTIONARY else {},
+		var event := _make_event(npc_id, "cover:%s:%d" % [npc_id, index], options[index], "")
+		if event["slot_index"] >= 0:
+			_events.append(event)
+
+
+# Turns a cover-up (or a secret's "suspicious" part) from the JSON into a run event.
+func _make_event(npc_id: String, key: String, c: Dictionary, secret_id: String) -> Dictionary:
+	var moves = c.get("moves_object", {})
+	return {
+		"npc": npc_id, "key": key, "slot_index": GameData.SLOT_IDS.find(str(c.get("slot", ""))),
+		"location": str(c.get("location", "")), "seen": str(c.get("seen", "")),
+		"trace": str(c.get("trace", "")), "lasts": int(c.get("trace_lasts", 1)),
+		"fits": _fits_of(npc_id, c.get("fits", [])),
+		"moves": moves if typeof(moves) == TYPE_DICTIONARY else {},
+		"secret": secret_id,
+	}
+
+
+# Each innocent NPC gets one random secret from their own pool (culprits get none).
+# Fairness: re-deal if a secret's shady event or reveal lands on the same slot AND
+# place as a culprit's cover-up.
+func _deal_secrets() -> void:
+	var by_holder := {}
+	for secret in GameData.get_secrets():
+		var holder := str(secret["holder"])
+		if not by_holder.has(holder):
+			by_holder[holder] = []
+		by_holder[holder].append(secret)
+	var chosen: Array = []
+	for attempt in 40:
+		chosen = []
+		for npc in GameData.get_all_npcs():
+			var id: String = npc["id"]
+			if not is_culprit(id) and by_holder.has(id):
+				chosen.append(by_holder[id].pick_random())
+		if _secrets_clash_free(chosen):
+			break
+	for secret in chosen:
+		_apply_secret(secret)
+
+
+func _secrets_clash_free(chosen: Array) -> bool:
+	for secret in chosen:
+		for part in [secret["suspicious"], secret["reveal"]]:
+			var slot := GameData.SLOT_IDS.find(str(part["slot"]))
+			for e in _events:
+				if e["secret"] == "" and e["slot_index"] == slot and e["location"] == part["location"]:
+					return false
+	return true
+
+
+# Turns a chosen secret into this run's events, presence overrides and lab trace.
+func _apply_secret(secret: Dictionary) -> void:
+	var holder := str(secret["holder"])
+	var id := str(secret["id"])
+	var event := _make_event(holder, "secret:" + id, secret["suspicious"], id)
+	_events.append(event)
+	var overrides: Array = []
+	for o in secret["overrides"]:
+		overrides.append({"slot_index": GameData.SLOT_IDS.find(str(o["slot"])), "location": str(o["location"])})
+	var reveal: Dictionary = secret["reveal"]
+	_dealt.append({
+		"id": id, "holder": holder, "title": str(secret["title"]), "overrides": overrides,
+		"suspicious": {"slot_index": event["slot_index"], "location": event["location"]},
+		"reveal": {
+			"slot_index": GameData.SLOT_IDS.find(str(reveal["slot"])), "location": str(reveal["location"]),
+			"seen": str(reveal["seen"]), "explanation": str(reveal["explanation"]),
+		},
+	})
+	var t = secret.get("scene_trace")
+	if typeof(t) == TYPE_DICTIONARY:
+		_lab_traces.append({
+			"npc": holder, "id": str(t["id"]), "text": str(t["text"]),
+			"fits": _fits_of(holder, t.get("fits", [])), "secret": id,
 		})
+
+
+func _holds_secret(npc_id: String, secret_id: String) -> bool:
+	for secret in _dealt:
+		if secret["holder"] == npc_id and secret["id"] == secret_id:
+			return true
+	return false
+
+
+# The secret (if any) responsible for an object being out of place right now.
+func _mover_secret(object_id: String) -> String:
+	var result := ""
+	for c in _events:
+		var moves: Dictionary = c["moves"]
+		if not moves.is_empty() and moves["object"] == object_id and slot_index >= c["slot_index"]:
+			result = str(c["secret"])
+	return result
 
 
 # NPC ids a trace could point to: always the owner, plus any other known NPCs listed.
@@ -413,10 +530,11 @@ func _fits_of(owner: String, raw) -> Array[String]:
 	return ids
 
 
-func _make_item(key: String, kind: String, item_name: String, owner: String, fits: Array, location: String, out_of_place: bool) -> Dictionary:
+func _make_item(key: String, kind: String, item_name: String, owner: String, fits: Array, location: String, out_of_place: bool, secret: String = "") -> Dictionary:
 	return {
 		"key": key, "kind": kind, "name": item_name, "owner": owner, "fits": fits,
 		"location": location, "out_of_place": out_of_place, "known": _evidence_keys.has(key),
+		"secret": secret,
 	}
 
 
@@ -426,9 +544,23 @@ func _witness(c: Dictionary) -> void:
 	witnessed.append(text)
 	var place := _the_place(str(c["location"]))
 	var item := _make_item(str(c["key"]) + ":event", "event", "Saw %s at %s" % [_first_name(c["npc"]), place],
-			str(c["npc"]), [c["npc"]], str(c["location"]), false)
+			str(c["npc"]), [c["npc"]], str(c["location"]), false, str(c["secret"]))
 	_add_evidence(item, str(item["name"]), "what you saw", true)
-	_add_note("You witness it: " + text, [c["npc"]], str(c["location"]), "", "strong")
+	_add_note("You witness it: " + text, [c["npc"]], str(c["location"]), "", "strong", str(c["secret"]))
+
+
+# The player sees a secret's reveal: the innocent explanation. Everything that
+# came from that secret is now shown as "explained" in the notebook.
+func _reveal(secret: Dictionary) -> void:
+	var reveal: Dictionary = secret["reveal"]
+	var holder := str(secret["holder"])
+	var location := str(reveal["location"])
+	explanations[secret["id"]] = reveal["explanation"]
+	witnessed.append("%s (%s)" % [reveal["seen"], reveal["explanation"]])
+	var item := _make_item("secret:%s:reveal" % secret["id"], "event",
+			"Saw %s at %s (explained)" % [_first_name(holder), _the_place(location)], holder, [holder], location, false)
+	_add_evidence(item, str(item["name"]), "what you saw", true)
+	_add_note("You see the truth: %s %s" % [reveal["seen"], reveal["explanation"]], [holder], location, "", "strong")
 
 
 func _add_evidence(item: Dictionary, display_name: String, item_text: String, strong: bool) -> void:
@@ -437,6 +569,7 @@ func _add_evidence(item: Dictionary, display_name: String, item_text: String, st
 		"key": item["key"], "kind": item["kind"], "name": item["name"], "display_name": display_name,
 		"item": item_text, "owner": item["owner"], "fits": item["fits"], "location": item["location"],
 		"slot": current_slot_id(), "strong": strong, "out_of_place": item["out_of_place"],
+		"secret": item["secret"],
 	})
 
 
@@ -478,7 +611,7 @@ func _csv(ids: Array) -> String:
 # ---------- Private: notes ----------
 
 # Adds a structured note. slot_override is only for notes outside the 16 slots.
-func _add_note(text: String, npc_ids: Array, location_id: String, slot_override: String = "", strength: String = "") -> void:
+func _add_note(text: String, npc_ids: Array, location_id: String, slot_override: String = "", strength: String = "", secret: String = "") -> void:
 	var slot := slot_override if slot_override != "" else current_slot_id()
 	notes.append({
 		"day": slot.split("_")[0],
@@ -487,6 +620,7 @@ func _add_note(text: String, npc_ids: Array, location_id: String, slot_override:
 		"npcs": npc_ids.duplicate(),
 		"text": text,
 		"strength": strength,
+		"secret": secret,
 	})
 
 

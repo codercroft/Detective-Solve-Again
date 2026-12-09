@@ -312,6 +312,24 @@
 				"text": "{owner}'s, I suppose. I wouldn't swear to it.",
 				"tag": "guilty"
 			}
+		],
+		"secret": [
+			{
+				"text": "Oh, that? It's, um, nothing really.",
+				"tag": "both"
+			},
+			{
+				"text": "I can't imagine why that matters.",
+				"tag": "both"
+			},
+			{
+				"text": "Don't read anything into it, dear.",
+				"tag": "both"
+			},
+			{
+				"text": "Well, everyone has their little habits.",
+				"tag": "both"
+			}
 		]
 	}
 }

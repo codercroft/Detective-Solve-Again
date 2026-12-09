@@ -312,6 +312,24 @@
 				"text": "{owner}'s, probably. I really couldn't say.",
 				"tag": "guilty"
 			}
+		],
+		"secret": [
+			{
+				"text": "I'd rather not say. It's nothing bad.",
+				"tag": "both"
+			},
+			{
+				"text": "Please don't make a fuss about that.",
+				"tag": "both"
+			},
+			{
+				"text": "It's not what it looks like. Trust me.",
+				"tag": "both"
+			},
+			{
+				"text": "Can we keep that between us?",
+				"tag": "both"
+			}
 		]
 	}
 }

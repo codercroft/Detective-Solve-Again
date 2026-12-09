@@ -118,7 +118,11 @@ func _make_evidence(ev: Dictionary) -> RichTextLabel:
 	label.fit_content = true
 	label.scroll_active = false
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.text = "[b]%s[/b]%s\n[color=#9ea8bf]%s[/color]\nCould point to: %s" % [_esc(str(ev["display_name"])), marks, _esc(when), _esc(names)]
+	var reason := _run.explanation_for(str(ev.get("secret", "")))
+	if reason != "":
+		label.text = "[color=#6b7385][s]%s[/s]  EXPLAINED\n%s\nCould point to: %s[/color]\n[color=#8fbf8f]Explained: %s[/color]" % [_esc(str(ev["display_name"])), _esc(when), _esc(names), _esc(reason)]
+	else:
+		label.text = "[b]%s[/b]%s\n[color=#9ea8bf]%s[/color]\nCould point to: %s" % [_esc(str(ev["display_name"])), marks, _esc(when), _esc(names)]
 	return label
 
 
@@ -157,7 +161,12 @@ func _make_note(note: Dictionary) -> RichTextLabel:
 		mark = "  [color=#ffd166][b]STRONG[/b][/color]"
 	elif note.get("strength", "") == "weak":
 		mark = "  [color=#8e96a8]weak[/color]"
-	label.text = "[color=#9ea8bf]%s[/color]%s\n%s" % [_esc(when), mark, _esc(note["text"])]
+	var reason := _run.explanation_for(str(note.get("secret", "")))
+	if reason != "":
+		# The red herring was explained: grey it out and strike it through.
+		label.text = "[color=#6b7385]%s  EXPLAINED\n[s]%s[/s][/color]\n[color=#8fbf8f]Explained: %s[/color]" % [_esc(when), _esc(note["text"]), _esc(reason)]
+	else:
+		label.text = "[color=#9ea8bf]%s[/color]%s\n%s" % [_esc(when), mark, _esc(note["text"])]
 	return label
 
 

@@ -317,6 +317,24 @@
 				"text": "{owner}'s. Or somebody's. Hard to tell.",
 				"tag": "guilty"
 			}
+		],
+		"secret": [
+			{
+				"text": "Leave it alone. It's private.",
+				"tag": "both"
+			},
+			{
+				"text": "Not your business. It's not what you think.",
+				"tag": "both"
+			},
+			{
+				"text": "That's... a personal matter. Moving on.",
+				"tag": "both"
+			},
+			{
+				"text": "I don't see why that concerns you.",
+				"tag": "both"
+			}
 		]
 	}
 }

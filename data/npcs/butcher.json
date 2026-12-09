@@ -321,6 +321,24 @@
 				"text": "{owner} would know better than me.",
 				"tag": "guilty"
 			}
+		],
+		"secret": [
+			{
+				"text": "Why are you asking me about that?",
+				"tag": "both"
+			},
+			{
+				"text": "That's nothing. Just... shop business.",
+				"tag": "both"
+			},
+			{
+				"text": "It's not what it looks like. Honestly.",
+				"tag": "both"
+			},
+			{
+				"text": "Can we talk about something else?",
+				"tag": "both"
+			}
 		]
 	}
 }
