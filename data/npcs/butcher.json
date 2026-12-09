@@ -1,6 +1,7 @@
 {
 	"id": "butcher",
 	"name": "Gus the Butcher",
+	"color": "#d9534f",
 	"home": "butcher_shop",
 	"objects": [
 		{

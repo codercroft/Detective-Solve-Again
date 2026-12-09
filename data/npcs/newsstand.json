@@ -1,6 +1,7 @@
 {
 	"id": "newsstand",
 	"name": "Nell the Newsagent",
+	"color": "#e6a23c",
 	"home": "newsstand",
 	"objects": [
 		{

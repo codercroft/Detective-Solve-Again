@@ -1,6 +1,7 @@
 {
 	"id": "janitor",
 	"name": "Ivan the Janitor",
+	"color": "#4aa3a2",
 	"home": "lab",
 	"objects": [
 		{

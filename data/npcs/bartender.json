@@ -1,6 +1,7 @@
 {
 	"id": "bartender",
 	"name": "Rosa the Bartender",
+	"color": "#8e6bbf",
 	"home": "bar",
 	"objects": [
 		{

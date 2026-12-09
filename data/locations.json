@@ -2,23 +2,45 @@
 	"locations": [
 		{
 			"id": "butcher_shop",
-			"name": "Butcher Shop"
+			"name": "Butcher Shop",
+			"x": 18,
+			"y": 25,
+			"color": "#c0504d"
 		},
 		{
 			"id": "newsstand",
-			"name": "Newsstand"
+			"name": "Newsstand",
+			"x": 50,
+			"y": 22,
+			"color": "#d9a441"
 		},
 		{
 			"id": "bar",
-			"name": "Bar"
+			"name": "Bar",
+			"x": 84,
+			"y": 25,
+			"color": "#8e5bb5"
 		},
 		{
 			"id": "lab",
-			"name": "Lab"
+			"name": "Lab",
+			"x": 18,
+			"y": 75,
+			"color": "#3aa6a0"
 		},
 		{
 			"id": "laneway",
-			"name": "Laneway"
+			"name": "Laneway",
+			"x": 50,
+			"y": 78,
+			"color": "#7f8c8d"
+		},
+		{
+			"id": "hotel",
+			"name": "Hotel",
+			"x": 84,
+			"y": 75,
+			"color": "#4a7bd1"
 		}
 	]
 }

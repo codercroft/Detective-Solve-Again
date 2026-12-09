@@ -1,27 +1,38 @@
 extends Control
-## The main play screen. It only draws things and passes clicks to RunState;
-## all game rules live in run_state.gd.
+## The main play screen. It owns the top bar and switches between the map,
+## the location view and the notebook. It only shows things and passes clicks
+## to RunState; all game rules live in run_state.gd.
 
 const AccuseScene: PackedScene = preload("res://scenes/accuse.tscn")
 const EndScene: PackedScene = preload("res://scenes/end_screen.tscn")
 
 var run: RunState
-var _log_shown := 0          # how many notebook lines are already on screen
-var _overlay: Control = null # the accuse / end-screen pop-up, if one is open
+var _notes_seen := 0          # notes the player has already looked at
+var _busy := false            # true while the marker is walking
+var _overlay: Control = null  # the accuse / end-screen pop-up, if one is open
+var _pips: Array[ColorRect] = []
 
+@onready var day_label: Label = %DayLabel
 @onready var time_label: Label = %TimeLabel
+@onready var pips: HBoxContainer = %Pips
 @onready var debug_label: Label = %DebugLabel
-@onready var location_row: HFlowContainer = %LocationRow
-@onready var npc_list: VBoxContainer = %NpcList
-@onready var status_label: Label = %StatusLabel
-@onready var end_slot_button: Button = %EndSlotButton
 @onready var accuse_button: Button = %AccuseButton
-@onready var notebook: RichTextLabel = %Notebook
+@onready var notebook_button: Button = %NotebookButton
+@onready var badge: PanelContainer = %Badge
+@onready var badge_count: Label = %BadgeCount
+@onready var map_screen: MapScreen = %MapScreen
+@onready var location_screen: LocationScreen = %LocationScreen
+@onready var notebook_screen: NotebookScreen = %NotebookScreen
 
 
 func _ready() -> void:
-	end_slot_button.pressed.connect(_on_end_slot_pressed)
+	_build_pips()
 	accuse_button.pressed.connect(_on_accuse_pressed)
+	notebook_button.toggled.connect(_on_notebook_toggled)
+	map_screen.location_chosen.connect(_on_location_chosen)
+	location_screen.question_requested.connect(_on_question_requested)
+	location_screen.back_pressed.connect(_on_back_pressed)
+	map_screen.setup()
 	_new_run()
 
 
@@ -32,97 +43,119 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _new_run() -> void:
-	if _overlay != null:
-		_overlay.queue_free()
-		_overlay = null
+	_close_overlay()
 	run = RunState.new()
-	notebook.clear()
-	_log_shown = 0
-	status_label.text = ""
+	_busy = false
+	_notes_seen = run.notes.size()  # the opening note doesn't count as unread
+	map_screen.reset()
+	notebook_screen.reset()
+	notebook_button.set_pressed_no_signal(false)
+	notebook_screen.visible = false
+	_show_screen(map_screen)
 	_refresh()
 
 
-# Redraws everything from the current RunState.
+# Updates the top bar, the map tint and the notebook badge.
 func _refresh() -> void:
-	time_label.text = run.slot_title()
+	day_label.text = run.day_name() if not run.over else "Case closed"
+	time_label.text = run.part_name()
 	debug_label.text = "DEBUG - culprits: " + ", ".join(run.culprit_names())
-	end_slot_button.text = "End slot (sleep until noon)" if run.is_night_slot() else "End slot"
-
-	# Location buttons (locked once you've chosen one this slot).
-	_clear_children(location_row)
-	for loc_id in GameData.get_all_location_ids():
-		var button := Button.new()
-		button.text = GameData.get_location_name(loc_id)
-		if run.chosen_location == loc_id:
-			button.text += "  (you are here)"
-		button.disabled = run.chosen_location != "" or run.over
-		button.pressed.connect(_on_location_pressed.bind(loc_id))
-		location_row.add_child(button)
-
-	# Who is here, with their question buttons.
-	_clear_children(npc_list)
-	if run.chosen_location == "":
-		npc_list.add_child(_make_label("Choose a location above to see who is there."))
-	else:
-		var present: Array = run.npcs_at(run.chosen_location)
-		if present.is_empty():
-			npc_list.add_child(_make_label("Nobody is here."))
-		for npc_id in present:
-			npc_list.add_child(_make_npc_row(npc_id))
-
-	# Notebook: only append the new lines (it scrolls to the bottom by itself).
-	while _log_shown < run.log_lines.size():
-		notebook.add_text(run.log_lines[_log_shown] + "\n")
-		_log_shown += 1
+	map_screen.set_slot(run.current_slot_id())
+	_refresh_pips()
+	_refresh_badge()
 
 
-func _make_npc_row(npc_id: String) -> Control:
-	var box := VBoxContainer.new()
-	box.add_child(_make_label(run.npc_name(npc_id)))
-	var buttons := HFlowContainer.new()
-	for q_id in RunState.QUESTION_IDS:
-		var button := Button.new()
-		button.text = RunState.QUESTIONS[q_id]
-		button.disabled = run.has_asked(npc_id, q_id)  # once per question per run
-		button.pressed.connect(_on_question_pressed.bind(npc_id, q_id))
-		buttons.add_child(button)
-	box.add_child(buttons)
-	return box
+func _show_screen(screen: Control) -> void:
+	map_screen.visible = screen == map_screen
+	location_screen.visible = screen == location_screen
 
 
-func _make_label(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	return label
+# ---------- Top bar ----------
+
+# One small square per time slot, with a wider gap between days.
+func _build_pips() -> void:
+	for i in GameData.SLOT_IDS.size():
+		if i > 0 and i % 5 == 0:
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(8, 0)
+			pips.add_child(gap)
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(12, 20)
+		pips.add_child(pip)
+		_pips.append(pip)
 
 
-func _clear_children(node: Node) -> void:
-	for child in node.get_children():
-		node.remove_child(child)
-		child.queue_free()
+func _refresh_pips() -> void:
+	for i in _pips.size():
+		var which := "future"
+		if run.over or i < run.slot_index:
+			which = "past"
+		elif i == run.slot_index:
+			which = "current"
+		_pips[i].color = get_theme_color(which, "SlotPips")
 
 
-# ---------- Button handlers ----------
+func _refresh_badge() -> void:
+	var unread := run.notes.size() - _notes_seen
+	badge.visible = unread > 0
+	badge_count.text = str(unread)
 
-func _on_location_pressed(location_id: String) -> void:
-	status_label.text = ""
+
+func _on_notebook_toggled(open: bool) -> void:
+	notebook_screen.visible = open
+	if open:
+		_notes_seen = run.notes.size()  # opening clears the badge
+		notebook_screen.show_notes(run)
+	_refresh_badge()
+
+
+# ---------- Map and location ----------
+
+func _on_location_chosen(location_id: String) -> void:
+	if _busy or run.over or _overlay != null:
+		return
+	_busy = true
+	var this_run := run
+	map_screen.set_locked(true)
+	map_screen.show_message("")
+	await map_screen.travel_to(location_id)
+	if run != this_run or run.over:
+		return  # a new run started (or the game ended) while walking
+	_busy = false
+	if run.is_sleep_choice(location_id):
+		_after_slot_change(run.sleep_at_hotel())
+		return
 	run.go_to(location_id)
+	location_screen.show_location(run)
+	_show_screen(location_screen)
 	_refresh()
 
 
-func _on_question_pressed(npc_id: String, question_id: String) -> void:
-	run.ask(npc_id, question_id)
+func _on_question_requested(npc_id: String, question_id: String) -> void:
+	var answer := run.ask(npc_id, question_id)
+	location_screen.show_answer(npc_id, answer)
+	location_screen.refresh()
 	_refresh()
 
 
-func _on_end_slot_pressed() -> void:
-	status_label.text = run.end_slot()
+# "Back to map" = end the time slot.
+func _on_back_pressed() -> void:
+	_after_slot_change(run.end_slot())
+
+
+# Time moved on: back to the map, show any wake-up / slept-in message.
+func _after_slot_change(message: String) -> void:
+	map_screen.set_locked(false)
+	map_screen.show_message(message)
+	_show_screen(map_screen)
 	_refresh()
 	_check_for_end()
 
 
+# ---------- Accusing and ending ----------
+
 func _on_accuse_pressed() -> void:
-	if _overlay != null:
+	if _overlay != null or run.over:
 		return
 	var popup = AccuseScene.instantiate()
 	add_child(popup)

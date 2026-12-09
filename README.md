@@ -14,9 +14,10 @@ The older data check screen is still there: open `scenes/main.tscn` and press **
 
 ## Where content lives
 All game content is JSON in `res://data/` - no code changes needed to add things.
-- `data/locations.json` - every place (id + display name)
-- `data/npcs/*.json` - one file per character (routine, alibi, objects, dialogue, ...). Copy one, change the `id`, and the game picks it up.
+- `data/locations.json` - every place: `id`, `name`, `x` / `y` (its spot on the map as a percent, 0-100; 0,0 is top-left) and `color` (hex, e.g. `#c0504d`). Edit x/y to move it on the map. The `hotel` is the detective's room (sleep there at night); no NPC may go there.
+- `data/npcs/*.json` - one file per character (routine, alibi, objects, dialogue, portrait `color`, ...). Copy one, change the `id`, and the game picks it up.
 
-`scripts/run_state.gd` holds the rules of one run; `scripts/game.gd` is the play screen.
+`ui/main_theme.tres` is the Theme (fonts, button/panel looks, colours) for every screen.
+`scripts/run_state.gd` holds the rules of one run; `scripts/game.gd` is the play screen; the map, location view and notebook are `map_screen`, `location_screen` and `notebook_screen` in `scenes/` and `scripts/`.
 `scripts/game_data.gd` (autoload `GameData`) loads and checks the data; problems
 are reported with the file name instead of crashing.

@@ -9,6 +9,9 @@ const NPC_DIR := "res://data/npcs/"
 ## Where the murder happened (a location id in locations.json).
 const MURDER_LOCATION := "lab"
 
+## The detective's room. Visiting it at night means sleeping. No NPC goes here.
+const HOTEL_LOCATION := "hotel"
+
 ## The 16 time slots, in order.
 const SLOT_IDS: Array[String] = [
 	"thu_morning", "thu_noon", "thu_afternoon", "thu_evening", "thu_night",
@@ -30,6 +33,7 @@ const NPC_REQUIRED := {
 }
 
 var _locations: Dictionary = {}  # location id -> display name
+var _location_data: Dictionary = {}  # location id -> {"pos": Vector2 (0-100 %), "color": Color}
 var _npcs: Dictionary = {}       # npc id -> npc data
 var _errors: Array[String] = []
 
@@ -41,6 +45,7 @@ func _ready() -> void:
 ## Re-reads all data files. Called automatically at startup.
 func reload() -> void:
 	_locations.clear()
+	_location_data.clear()
 	_npcs.clear()
 	_errors.clear()
 	_load_locations()
@@ -76,6 +81,23 @@ func get_location_name(id: String) -> String:
 	return _locations.get(id, "(unknown: %s)" % id)
 
 
+## Map position as percent of the map (x 0-100, y 0-100).
+func get_location_pos(id: String) -> Vector2:
+	return _location_data.get(id, {}).get("pos", Vector2(50, 50))
+
+
+func get_location_color(id: String) -> Color:
+	return _location_data.get(id, {}).get("color", Color(0.6, 0.6, 0.6))
+
+
+## Portrait colour from the NPC's "color" field (or a stable colour made from the id).
+func get_npc_color(id: String) -> Color:
+	var c = get_npc(id).get("color", "")
+	if typeof(c) == TYPE_STRING and Color.html_is_valid(c):
+		return Color.html(c)
+	return Color.from_hsv(float(id.hash() % 360) / 360.0, 0.5, 0.75)
+
+
 func get_all_location_ids() -> Array:
 	return _locations.keys()
 
@@ -102,8 +124,29 @@ func _load_locations() -> void:
 			_err("locations.json", "Location id \"%s\" appears more than once." % loc["id"])
 			continue
 		_locations[loc["id"]] = loc["name"]
+		_location_data[loc["id"]] = _read_map_fields(loc)
 	if not _locations.has(MURDER_LOCATION):
 		_err("locations.json", "Missing the murder-scene location \"%s\"." % MURDER_LOCATION)
+	if not _locations.has(HOTEL_LOCATION):
+		_err("locations.json", "Missing the hotel location \"%s\"." % HOTEL_LOCATION)
+
+
+# Reads x, y (percent of the map) and color for one location; reports problems.
+func _read_map_fields(loc: Dictionary) -> Dictionary:
+	var pos := Vector2(50, 50)
+	var color := Color(0.6, 0.6, 0.6)
+	var x = loc.get("x")
+	var y = loc.get("y")
+	if (typeof(x) == TYPE_FLOAT or typeof(x) == TYPE_INT) and (typeof(y) == TYPE_FLOAT or typeof(y) == TYPE_INT):
+		pos = Vector2(float(x), float(y))
+	else:
+		_err("locations.json", "Location \"%s\" needs numbers \"x\" and \"y\" (0-100, its place on the map)." % loc["id"])
+	var c = loc.get("color")
+	if typeof(c) == TYPE_STRING and Color.html_is_valid(c):
+		color = Color.html(c)
+	else:
+		_err("locations.json", "Location \"%s\" needs a \"color\" like \"#c0504d\"." % loc["id"])
+	return {"pos": pos, "color": color}
 
 
 func _load_npcs() -> void:
@@ -146,6 +189,10 @@ func _validate_npc(data) -> Array[String]:
 		return p  # can't check deeper if the basics are wrong
 
 	_check_location(p, data["home"], "\"home\"")
+	if data["home"] == HOTEL_LOCATION:
+		p.append("\"home\" can't be the hotel (it's the detective's room).")
+	if data.has("color") and not (typeof(data["color"]) == TYPE_STRING and Color.html_is_valid(data["color"])):
+		p.append("\"color\" must be a colour like \"#d9534f\".")
 
 	if data["objects"].is_empty():
 		p.append("\"objects\" is empty; each NPC needs at least 1 object.")
@@ -166,6 +213,8 @@ func _validate_npc(data) -> Array[String]:
 			p.append("\"routine\" is missing slot \"%s\"." % slot)
 		else:
 			_check_location(p, data["routine"][slot], "routine \"%s\"" % slot)
+			if data["routine"][slot] == HOTEL_LOCATION:
+				p.append("routine \"%s\" can't be the hotel (NPCs never go there)." % slot)
 	for slot in data["routine"]:
 		if not SLOT_IDS.has(slot):
 			p.append("\"routine\" has an unknown slot \"%s\" (typo?)." % slot)
