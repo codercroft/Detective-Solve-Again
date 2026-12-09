@@ -2,9 +2,11 @@ class_name NotebookScreen
 extends Control
 ## The notebook. Three views of the same notes (RunState.notes):
 ##   Log    - everything, newest first
-##   People - pick an NPC, see only notes involving them
+##   People - suspect board (status per NPC) + notes about the picked NPC
 ##   Places - pick a location, see only notes from there
 ##   Evidence - every object / trace / witnessed event found
+
+signal examine_requested(key: String)
 
 var _run: RunState
 var _view := "log"          # "log", "people", "places" or "evidence"
@@ -60,11 +62,8 @@ func _rebuild() -> void:
 		return
 	# Row of buttons to pick a person / place.
 	_clear(filters)
-	filters.visible = _view == "people" or _view == "places"
-	if _view == "people":
-		for npc in GameData.get_all_npcs():
-			_add_filter(npc["id"], npc["name"])
-	elif _view == "places":
+	filters.visible = _view == "places"
+	if _view == "places":
 		for id in GameData.get_all_location_ids():
 			_add_filter(id, GameData.get_location_name(id))
 
@@ -74,8 +73,14 @@ func _rebuild() -> void:
 	if _view == "evidence":
 		_show_evidence()
 		return
-	if _view != "log" and _filter_id == "":
-		hint_label.text = "Pick %s above to see only their notes." % ("someone" if _view == "people" else "a place")
+	if _view == "people":
+		_show_board()
+		if _filter_id == "":
+			hint_label.text = "Click a name to see only their notes."
+			hint_label.visible = true
+			return
+	elif _view != "log" and _filter_id == "":
+		hint_label.text = "Pick a place above to see only its notes."
 		hint_label.visible = true
 		return
 	var shown := 0
@@ -90,6 +95,50 @@ func _rebuild() -> void:
 		hint_label.visible = true
 
 
+# The suspect board: summary, then one row per NPC with a status the player sets.
+func _show_board() -> void:
+	var all := GameData.get_all_npcs()
+	var summary := Label.new()
+	summary.text = "Suspects remaining: %d of %d (anyone not marked Cleared)" % [_run.suspects_remaining(), all.size()]
+	summary.theme_type_variation = &"HeadingLabel"
+	notes_list.add_child(summary)
+	for npc in all:
+		var id := str(npc["id"])
+		var box := VBoxContainer.new()
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		var name_button := Button.new()
+		name_button.text = str(npc["name"])
+		name_button.toggle_mode = true
+		name_button.button_group = _filter_group
+		name_button.set_pressed_no_signal(id == _filter_id)
+		name_button.pressed.connect(_on_filter_pressed.bind(id))
+		row.add_child(name_button)
+		var group := ButtonGroup.new()
+		for status in RunState.STATUSES:
+			var b := Button.new()
+			b.text = str(status).capitalize()
+			b.toggle_mode = true
+			b.button_group = group
+			b.set_pressed_no_signal(_run.get_status(id) == status)
+			b.pressed.connect(_on_status_pressed.bind(id, status))
+			row.add_child(b)
+		box.add_child(row)
+		for title in _run.uncovered_secrets(id):
+			var tag := Label.new()
+			tag.text = "Secret uncovered: %s" % title
+			tag.add_theme_color_override("font_color", Color(0.56, 0.75, 0.56))
+			tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(tag)
+		notes_list.add_child(box)
+	notes_list.add_child(HSeparator.new())
+
+
+func _on_status_pressed(id: String, status: String) -> void:
+	_run.set_status(id, status)
+	_rebuild()
+
+
 # The Evidence view: everything logged, newest first.
 func _show_evidence() -> void:
 	if _run.evidence.is_empty():
@@ -101,7 +150,7 @@ func _show_evidence() -> void:
 		notes_list.add_child(HSeparator.new())
 
 
-func _make_evidence(ev: Dictionary) -> RichTextLabel:
+func _make_evidence(ev: Dictionary) -> Control:
 	var when := "%s · %s" % [_run.slot_short(ev["slot"]), GameData.get_location_name(ev["location"])]
 	var marks := ""
 	if ev["strong"]:
@@ -123,7 +172,16 @@ func _make_evidence(ev: Dictionary) -> RichTextLabel:
 		label.text = "[color=#6b7385][s]%s[/s]  EXPLAINED\n%s\nCould point to: %s[/color]\n[color=#8fbf8f]Explained: %s[/color]" % [_esc(str(ev["display_name"])), _esc(when), _esc(names), _esc(reason)]
 	else:
 		label.text = "[b]%s[/b]%s\n[color=#9ea8bf]%s[/color]\nCould point to: %s" % [_esc(str(ev["display_name"])), marks, _esc(when), _esc(names)]
-	return label
+	if not _run.can_examine(ev):
+		return label
+	var box := VBoxContainer.new()
+	box.add_child(label)
+	var button := Button.new()
+	button.text = "Examine"
+	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.pressed.connect(func(): examine_requested.emit(str(ev["key"])))
+	box.add_child(button)
+	return box
 
 
 # Does this note belong in the current view?

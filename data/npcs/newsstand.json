@@ -7,7 +7,16 @@
 		{
 			"id": "ledger",
 			"name": "Sales Ledger",
-			"home": "newsstand"
+			"home": "newsstand",
+			"details": [
+				{
+					"id": "torn",
+					"text": "A page is torn out near the back.",
+					"fits": [
+						"newsstand"
+					]
+				}
+			]
 		}
 	],
 	"routine": {
@@ -46,7 +55,17 @@
 			"moves_object": {
 				"object": "ledger",
 				"to": "laneway"
-			}
+			},
+			"spot": "bin",
+			"details": [
+				{
+					"id": "twine",
+					"text": "The papers are tied with the stand's own twine.",
+					"fits": [
+						"newsstand"
+					]
+				}
+			]
 		},
 		{
 			"slot": "thu_night",
@@ -57,6 +76,13 @@
 			"fits": [
 				"newsstand",
 				"butcher"
+			],
+			"spot": "counter",
+			"details": [
+				{
+					"id": "smell",
+					"text": "The ash smells of ink and cheap paper."
+				}
 			]
 		}
 	],
@@ -229,6 +255,12 @@
 			"fits": [
 				"newsstand",
 				"bartender"
+			],
+			"details": [
+				{
+					"id": "ink",
+					"text": "Blue-black ink, smeared by a hurried hand."
+				}
 			]
 		},
 		{
@@ -237,6 +269,15 @@
 			"fits": [
 				"newsstand",
 				"butcher"
+			],
+			"details": [
+				{
+					"id": "edge",
+					"text": "Torn along a ruler edge, like the one at the stand.",
+					"fits": [
+						"newsstand"
+					]
+				}
 			]
 		}
 	],

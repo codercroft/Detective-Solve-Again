@@ -4,6 +4,7 @@ extends Control
 ## to RunState; all game rules live in run_state.gd.
 
 const AccuseScene: PackedScene = preload("res://scenes/accuse.tscn")
+const ExamineScene: PackedScene = preload("res://scenes/examine.tscn")
 const EndScene: PackedScene = preload("res://scenes/end_screen.tscn")
 
 var run: RunState
@@ -37,6 +38,8 @@ func _ready() -> void:
 	location_screen.back_pressed.connect(_on_back_pressed)
 	location_screen.item_pressed.connect(_on_item_pressed)
 	location_screen.evidence_requested.connect(_on_evidence_requested)
+	location_screen.search_requested.connect(_on_search_requested)
+	notebook_screen.examine_requested.connect(_on_examine_requested)
 	map_screen.setup()
 	_new_run()
 
@@ -145,11 +148,54 @@ func _on_question_requested(npc_id: String, question_id: String) -> void:
 	_refresh()
 
 
-# Clicked an object or trace: write it down.
+# Clicked an object or trace: write it down and look at it up close.
 func _on_item_pressed(key: String) -> void:
 	run.log_item(key)
+	run.examine(key)
 	location_screen.refresh()
 	_refresh()
+	_open_examine(key)
+
+
+# Clicked a search spot.
+func _on_search_requested(spot_id: String) -> void:
+	run.search_spot(spot_id)
+	location_screen.refresh()
+	_refresh()
+
+
+# "Examine" in the notebook: free, works on anything already found.
+func _on_examine_requested(key: String) -> void:
+	if _overlay != null:
+		return
+	run.examine(key)
+	_refresh()
+	if notebook_screen.visible:
+		_notes_seen = run.notes.size()
+		notebook_screen.show_notes(run)
+	_open_examine(key)
+
+
+func _open_examine(key: String) -> void:
+	if _overlay != null:
+		return
+	var data := run.examine_data(key)
+	if data.is_empty():
+		return
+	var popup = ExamineScene.instantiate()
+	add_child(popup)
+	_overlay = popup
+	popup.show_item(data)
+	popup.closed.connect(_on_examine_closed)
+
+
+func _on_examine_closed() -> void:
+	_close_overlay()
+	location_screen.refresh()
+	_refresh()
+	if notebook_screen.visible:
+		_notes_seen = run.notes.size()
+		notebook_screen.show_notes(run)
 
 
 # "Ask about..." chosen: ask an NPC about a piece of evidence.
@@ -201,7 +247,7 @@ func _on_accuse_pressed() -> void:
 	var popup = AccuseScene.instantiate()
 	add_child(popup)
 	_overlay = popup
-	popup.setup(GameData.get_all_npcs())
+	popup.setup(GameData.get_all_npcs(), run.statuses)
 	popup.accused.connect(_on_accused)
 	popup.cancelled.connect(_close_overlay)
 

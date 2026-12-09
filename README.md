@@ -43,10 +43,15 @@ Add a line to any list and it shows up in game. Mistakes (missing tag, missing p
 Everything logged shows in the notebook's **Evidence** view and becomes an "Ask about..." choice for every NPC. Press **F1** in game to see the culprits, their lab traces and their cover-ups.
 
 ## Secrets / red herrings (`data/secrets.json`)
-Every innocent NPC gets ONE random secret from their own pool each run (culprits get none), so innocents do shady, non-murder things too. Each secret:
+Every innocent NPC gets ONE random secret from their own pool each run (a culprit also gets one 30% of the time; it runs alongside their cover-up, and uncovering it never clears them), so innocents do shady, non-murder things too. Each secret:
 - `id`, `holder` (NPC id), `title`.
 - `overrides` - `[{ "slot", "location" }]`: slots where the holder is somewhere unusual (instead of their routine).
 - `suspicious` - written exactly like a cover-up (`slot`, `location`, `seen`, `trace`, `trace_lasts`, optional `fits`, optional `moves_object`). The holder is at that place in that slot; witnessing it, and its fading trace, work like a culprit's cover-up.
 - `reveal` - `{ "slot", "location", "seen", "explanation" }`: if the player is there in that slot, they see the innocent explanation. Everything from that secret then shows as "explained" (greyed, struck through) in the notebook. Must be before Sunday morning.
 - `scene_trace` (optional) - `{ "id", "text", "fits" }`: a trace at the lab, visible like a culprit's, that really belongs to this innocent.
 A secret's own slots (overrides, suspicious, reveal) must all be different. At the start of a run a secret is re-dealt if its suspicious event or reveal would land on the same slot AND place as a culprit's cover-up. When asked about their own secret's evidence, the holder uses the `secret` lines in their `about_evidence` (nervous, evasive). F1 lists each innocent's secret.
+
+## Searching, examining and the suspect board (Milestone 3C)
+- **Search spots** - in `data/locations.json` each location may have `"search_spots": [{ "id", "name", "empty": [flavour lines] }]` (2-3 spots). You get 2 searches per visit (shown on screen). A cover-up or secret event with a `"spot": "<spot id>"` keeps its trace (and any object it moves there) hidden until that spot is searched; things without `spot` stay in plain sight. Searching an empty spot just shows one of its `empty` lines and writes nothing down.
+- **Details** - any object, scene trace, cover-up/secret event or secret scene_trace may have `"details": [{ "id", "text", "fits": [npc ids] }]` (1-3). Clicking the item (or "Examine" in the notebook's Evidence view) opens the Examine panel; each detail is written down the first time you see it, narrows "could point to" to its `fits` (which MUST include the owner, so it can never mislead), and becomes its own "Ask about..." choice. Examining costs no time.
+- **Suspect board** - notebook > People: set each NPC to Unknown / Suspicious / Cleared yourself. A "Secret uncovered" tag appears under an NPC when you see their secret's reveal (their status is left to you). The accusation list shows the statuses; Cleared NPCs are greyed but can still be picked. Nothing in the game ever clears anyone for you.

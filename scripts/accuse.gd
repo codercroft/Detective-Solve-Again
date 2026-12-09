@@ -17,11 +17,15 @@ func _ready() -> void:
 	confirm_button.pressed.connect(_on_confirm)
 
 
-## Fills the list with one tick-box per NPC. Call after adding to the tree.
-func setup(npcs: Array) -> void:
+## Fills the list with one tick-box per NPC (with the player's suspect-board status;
+## Cleared ones are greyed but can still be picked). Call after adding to the tree.
+func setup(npcs: Array, statuses: Dictionary = {}) -> void:
 	for npc in npcs:
 		var box := CheckBox.new()
-		box.text = str(npc["name"])
+		var status := str(statuses.get(npc["id"], "unknown"))
+		box.text = str(npc["name"]) + ("" if status == "unknown" else "  (%s)" % status.capitalize())
+		if status == "cleared":
+			box.modulate = Color(1, 1, 1, 0.45)  # greyed out, but still selectable
 		box.set_meta("npc_id", str(npc["id"]))
 		box.toggled.connect(_on_toggled)
 		list.add_child(box)

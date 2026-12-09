@@ -5,42 +5,207 @@
 			"name": "Butcher Shop",
 			"x": 18,
 			"y": 25,
-			"color": "#c0504d"
+			"color": "#c0504d",
+			"search_spots": [
+				{
+					"id": "counter",
+					"name": "the counter",
+					"empty": [
+						"Just chopping blocks and a grudge.",
+						"A receipt for a lot of pork.",
+						"Wood chips and old twine."
+					]
+				},
+				{
+					"id": "freezer",
+					"name": "the walk-in freezer",
+					"empty": [
+						"Cold, and full of what you'd expect.",
+						"Frost, steel hooks, nothing else.",
+						"Your fingers go numb. Nothing more."
+					]
+				},
+				{
+					"id": "backroom",
+					"name": "the back room",
+					"empty": [
+						"A mop, a radio and nothing suspicious.",
+						"Aprons on hooks. All clean.",
+						"Dust and a calendar of last year."
+					]
+				}
+			]
 		},
 		{
 			"id": "newsstand",
 			"name": "Newsstand",
 			"x": 50,
 			"y": 22,
-			"color": "#d9a441"
+			"color": "#d9a441",
+			"search_spots": [
+				{
+					"id": "rack",
+					"name": "the magazine rack",
+					"empty": [
+						"Out-of-date crosswords, all filled in.",
+						"Only glossy magazines.",
+						"A sticky note: 'order more gum'."
+					]
+				},
+				{
+					"id": "counter",
+					"name": "under the counter",
+					"empty": [
+						"Rubber bands and loose change.",
+						"A cold cup of tea.",
+						"Nothing but old receipts."
+					]
+				},
+				{
+					"id": "drawer",
+					"name": "the cash drawer",
+					"empty": [
+						"Coins, a few notes, no secrets.",
+						"Neatly counted. Boring.",
+						"A single button. Probably nothing."
+					]
+				}
+			]
 		},
 		{
 			"id": "bar",
 			"name": "Bar",
 			"x": 84,
 			"y": 25,
-			"color": "#8e5bb5"
+			"color": "#8e5bb5",
+			"search_spots": [
+				{
+					"id": "behind_bar",
+					"name": "behind the bar",
+					"empty": [
+						"Bottles, bottle caps and a damp rag.",
+						"Just the usual clutter.",
+						"A dusty bottle of something unlabelled."
+					]
+				},
+				{
+					"id": "till",
+					"name": "the till",
+					"empty": [
+						"Closed and counted. Nothing odd.",
+						"A tip jar with six coins.",
+						"Receipts for a very ordinary week."
+					]
+				},
+				{
+					"id": "booth",
+					"name": "the back booth",
+					"empty": [
+						"Sticky seats and old napkins.",
+						"A forgotten umbrella. Not helpful.",
+						"Crumbs and a coaster."
+					]
+				}
+			]
 		},
 		{
 			"id": "lab",
 			"name": "Lab",
 			"x": 18,
 			"y": 75,
-			"color": "#3aa6a0"
+			"color": "#3aa6a0",
+			"search_spots": [
+				{
+					"id": "door",
+					"name": "the back door",
+					"empty": [
+						"Locked tight. Some scuffs, nothing new.",
+						"A doormat, a puddle, nothing more.",
+						"The hinges squeak and tell you nothing."
+					]
+				},
+				{
+					"id": "bench",
+					"name": "the lab bench",
+					"empty": [
+						"Clean glassware and a faded label.",
+						"Everything is spotless and labelled.",
+						"A pencil and an empty notepad."
+					]
+				},
+				{
+					"id": "cupboard",
+					"name": "the supply cupboard",
+					"empty": [
+						"Boxes of gloves and cleaner.",
+						"Rows of tidy shelves.",
+						"Nothing out of place. Disappointing."
+					]
+				}
+			]
 		},
 		{
 			"id": "laneway",
 			"name": "Laneway",
 			"x": 50,
 			"y": 78,
-			"color": "#7f8c8d"
+			"color": "#7f8c8d",
+			"search_spots": [
+				{
+					"id": "bin",
+					"name": "the bin",
+					"empty": [
+						"Nothing but old receipts.",
+						"Wet paper and a squashed can.",
+						"Mostly takeaway wrappers."
+					]
+				},
+				{
+					"id": "dumpster",
+					"name": "behind the dumpster",
+					"empty": [
+						"Rats and a broken crate.",
+						"Only damp leaves and cigarette ends.",
+						"A smell, but no evidence."
+					]
+				},
+				{
+					"id": "back_door",
+					"name": "the back door",
+					"empty": [
+						"A rusty latch and spider webs.",
+						"Graffiti, but nothing useful.",
+						"Scuffed paint and a dead moth."
+					]
+				}
+			]
 		},
 		{
 			"id": "hotel",
 			"name": "Hotel",
 			"x": 84,
 			"y": 75,
-			"color": "#4a7bd1"
+			"color": "#4a7bd1",
+			"search_spots": [
+				{
+					"id": "wardrobe",
+					"name": "the wardrobe",
+					"empty": [
+						"Your own spare coat.",
+						"Empty hangers, mostly.",
+						"A moth and a button."
+					]
+				},
+				{
+					"id": "bed",
+					"name": "under the bed",
+					"empty": [
+						"Dust and a lost sock.",
+						"A very old magazine.",
+						"Nothing but the floor."
+					]
+				}
+			]
 		}
 	]
 }

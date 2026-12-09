@@ -7,12 +7,34 @@
 		{
 			"id": "guest_book",
 			"name": "Guest Book",
-			"home": "bar"
+			"home": "bar",
+			"details": [
+				{
+					"id": "razor",
+					"text": "Wednesday's page has been neatly razored out.",
+					"fits": [
+						"bartender"
+					]
+				}
+			]
 		},
 		{
 			"id": "flask",
 			"name": "Silver Flask",
-			"home": "bar"
+			"home": "bar",
+			"details": [
+				{
+					"id": "engraving",
+					"text": "Engraved: 'To R., for the long nights.'",
+					"fits": [
+						"bartender"
+					]
+				},
+				{
+					"id": "dent",
+					"text": "A fresh dent, as if dropped on stone."
+				}
+			]
 		}
 	],
 	"routine": {
@@ -47,13 +69,23 @@
 			"fits": [
 				"bartender",
 				"janitor"
+			],
+			"spot": "behind_bar",
+			"details": [
+				{
+					"id": "scraps",
+					"text": "Scraps of guest-book paper under the panel.",
+					"fits": [
+						"bartender"
+					]
+				}
 			]
 		},
 		{
 			"slot": "fri_evening",
 			"location": "laneway",
 			"seen": "Rosa drops a silver flask down the laneway drain.",
-			"trace": "A silver glint in the drain grate",
+			"trace": "A silver glint in the drain grate behind the dumpster",
 			"trace_lasts": 2,
 			"fits": [
 				"bartender",
@@ -62,7 +94,14 @@
 			"moves_object": {
 				"object": "flask",
 				"to": "laneway"
-			}
+			},
+			"spot": "dumpster",
+			"details": [
+				{
+					"id": "flake",
+					"text": "A silver flake glints in the grate."
+				}
+			]
 		}
 	],
 	"dialogue": {
@@ -234,6 +273,12 @@
 			"fits": [
 				"bartender",
 				"janitor"
+			],
+			"details": [
+				{
+					"id": "lime",
+					"text": "The rag smells of lime and cheap whisky."
+				}
 			]
 		},
 		{
@@ -242,6 +287,15 @@
 			"fits": [
 				"bartender",
 				"newsstand"
+			],
+			"details": [
+				{
+					"id": "brand",
+					"text": "A house-brand cap, the bar's own label.",
+					"fits": [
+						"bartender"
+					]
+				}
 			]
 		}
 	],

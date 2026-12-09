@@ -7,12 +7,35 @@
 		{
 			"id": "cleaver",
 			"name": "Meat Cleaver",
-			"home": "butcher_shop"
+			"home": "butcher_shop",
+			"details": [
+				{
+					"id": "scratch",
+					"text": "Fresh scratches along the blade, as if scrubbed hard."
+				},
+				{
+					"id": "handle",
+					"text": "The handle is worn smooth by one big hand."
+				}
+			]
 		},
 		{
 			"id": "apron",
 			"name": "Bloodied Apron",
-			"home": "butcher_shop"
+			"home": "butcher_shop",
+			"details": [
+				{
+					"id": "initials",
+					"text": "Initials 'G.B.' are stitched inside the collar.",
+					"fits": [
+						"butcher"
+					]
+				},
+				{
+					"id": "singe",
+					"text": "The hem is singed and smells of lighter fluid."
+				}
+			]
 		}
 	],
 	"routine": {
@@ -51,7 +74,17 @@
 			"moves_object": {
 				"object": "apron",
 				"to": "laneway"
-			}
+			},
+			"spot": "bin",
+			"details": [
+				{
+					"id": "button",
+					"text": "A scorched brass button lies in the ash.",
+					"fits": [
+						"butcher"
+					]
+				}
+			]
 		},
 		{
 			"slot": "thu_night",
@@ -66,7 +99,14 @@
 			"moves_object": {
 				"object": "cleaver",
 				"to": "laneway"
-			}
+			},
+			"spot": "dumpster",
+			"details": [
+				{
+					"id": "paper",
+					"text": "Dark-stained newspaper scraps in the dirt."
+				}
+			]
 		}
 	],
 	"dialogue": {
@@ -238,6 +278,12 @@
 			"fits": [
 				"butcher",
 				"janitor"
+			],
+			"details": [
+				{
+					"id": "sap",
+					"text": "Fresh pine sawdust, still sticky with sap."
+				}
 			]
 		},
 		{
@@ -246,6 +292,15 @@
 			"fits": [
 				"butcher",
 				"bartender"
+			],
+			"details": [
+				{
+					"id": "iron",
+					"text": "The bleach smell has a freezer chill and a hint of iron.",
+					"fits": [
+						"butcher"
+					]
+				}
 			]
 		}
 	],

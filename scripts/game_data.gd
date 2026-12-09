@@ -44,6 +44,7 @@ const REQUIRED_PLACEHOLDERS := {"where": ["{location}"], "where_with": ["{locati
 
 var _locations: Dictionary = {}  # location id -> display name
 var _location_data: Dictionary = {}  # location id -> {"pos": Vector2 (0-100 %), "color": Color}
+var _location_spots: Dictionary = {}  # location id -> Array of {id, name, empty: Array}
 var _npcs: Dictionary = {}       # npc id -> npc data
 var _npc_files: Dictionary = {}  # npc id -> file name (for error messages)
 var _secrets: Array = []         # validated secrets (see data/secrets.json)
@@ -58,6 +59,7 @@ func _ready() -> void:
 func reload() -> void:
 	_locations.clear()
 	_location_data.clear()
+	_location_spots.clear()
 	_npcs.clear()
 	_npc_files.clear()
 	_secrets.clear()
@@ -99,6 +101,18 @@ func get_location_name(id: String) -> String:
 ## All valid secrets from secrets.json (each a Dictionary).
 func get_secrets() -> Array:
 	return _secrets
+
+
+## Search spots of a location: Array of {id, name, empty (flavour lines)}.
+func get_search_spots(id: String) -> Array:
+	return _location_spots.get(id, [])
+
+
+func get_search_spot(location_id: String, spot_id: String) -> Dictionary:
+	for spot in get_search_spots(location_id):
+		if spot["id"] == spot_id:
+			return spot
+	return {}
 
 
 ## Map position as percent of the map (x 0-100, y 0-100).
@@ -145,6 +159,7 @@ func _load_locations() -> void:
 			continue
 		_locations[loc["id"]] = loc["name"]
 		_location_data[loc["id"]] = _read_map_fields(loc)
+		_location_spots[loc["id"]] = _read_spots(loc)
 	if not _locations.has(MURDER_LOCATION):
 		_err("locations.json", "Missing the murder-scene location \"%s\"." % MURDER_LOCATION)
 	if not _locations.has(HOTEL_LOCATION):
@@ -167,6 +182,35 @@ func _read_map_fields(loc: Dictionary) -> Dictionary:
 	else:
 		_err("locations.json", "Location \"%s\" needs a \"color\" like \"#c0504d\"." % loc["id"])
 	return {"pos": pos, "color": color}
+
+
+# Reads and checks a location's optional "search_spots" list.
+func _read_spots(loc: Dictionary) -> Array:
+	var spots: Array = []
+	var raw = loc.get("search_spots", [])
+	if typeof(raw) != TYPE_ARRAY:
+		_err("locations.json", "Location \"%s\" \"search_spots\" must be a list." % loc["id"])
+		return spots
+	var ids := []
+	for i in raw.size():
+		var spot = raw[i]
+		var where := "Location \"%s\" search_spots[%d]" % [loc["id"], i]
+		if typeof(spot) != TYPE_DICTIONARY or typeof(spot.get("id")) != TYPE_STRING or typeof(spot.get("name")) != TYPE_STRING:
+			_err("locations.json", "%s needs a text \"id\" and \"name\"." % where)
+			continue
+		if ids.has(spot["id"]):
+			_err("locations.json", "%s: id \"%s\" is used twice." % [where, spot["id"]])
+			continue
+		var empty: Array = []
+		if typeof(spot.get("empty")) == TYPE_ARRAY:
+			for line in spot["empty"]:
+				empty.append(str(line))
+		if empty.is_empty():
+			_err("locations.json", "%s needs \"empty\": a list of flavour lines for when nothing is found." % where)
+			empty.append("Nothing here.")
+		ids.append(spot["id"])
+		spots.append({"id": spot["id"], "name": spot["name"], "empty": empty})
+	return spots
 
 
 func _load_npcs() -> void:
@@ -229,6 +273,8 @@ func _validate_npc(data) -> Array[String]:
 				p.append("%s is missing text field \"%s\"." % [label, f])
 		if typeof(o.get("home")) == TYPE_STRING:
 			_check_location(p, o["home"], label + " \"home\"")
+		if o.has("details"):
+			_validate_details(o["details"], label, p)
 
 	for slot in SLOT_IDS:
 		if not data["routine"].has(slot):
@@ -276,6 +322,10 @@ func _validate_evidence_fields(data: Dictionary, p: Array[String]) -> void:
 						p.append("%s is missing text field \"%s\"." % [where, f])
 				if typeof(t.get("fits")) != TYPE_ARRAY or t["fits"].is_empty():
 					p.append("%s needs \"fits\": a list of NPC ids this trace could point to." % where)
+				if t.has("spot"):
+					_check_spot(t["spot"], MURDER_LOCATION, where, p)
+				if t.has("details"):
+					_validate_details(t["details"], where, p)
 
 	for i in data["cover_ups"].size():
 		var c = data["cover_ups"][i]
@@ -313,6 +363,37 @@ func _validate_event(c: Dictionary, where: String, p: Array[String]) -> void:
 			p.append("%s \"moves_object\" needs {\"object\": id, \"to\": location}." % where)
 		else:
 			_check_location(p, m.get("to"), where + " moves_object \"to\"")
+	if c.has("spot"):
+		_check_spot(c["spot"], str(c.get("location", "")), where, p)
+	if c.has("details"):
+		_validate_details(c["details"], where, p)
+
+
+# A "spot" must be one of the location's search_spots.
+func _check_spot(spot, location_id: String, where: String, p: Array[String]) -> void:
+	for candidate in get_search_spots(location_id):
+		if candidate["id"] == spot:
+			return
+	p.append("%s \"spot\" \"%s\" is not a search spot of location \"%s\"." % [where, spot, location_id])
+
+
+# Details (shown when the item is examined): [{ "id", "text", "fits" (optional) }].
+func _validate_details(details, where: String, p: Array[String]) -> void:
+	if typeof(details) != TYPE_ARRAY:
+		p.append("%s \"details\" must be a list." % where)
+		return
+	var ids := []
+	for i in details.size():
+		var d = details[i]
+		var label := "%s details[%d]" % [where, i]
+		if typeof(d) != TYPE_DICTIONARY or typeof(d.get("id")) != TYPE_STRING or typeof(d.get("text")) != TYPE_STRING:
+			p.append("%s needs a text \"id\" and \"text\"." % label)
+			continue
+		if ids.has(d["id"]):
+			p.append("%s: id \"%s\" is used twice." % [label, d["id"]])
+		ids.append(d["id"])
+		if d.has("fits") and typeof(d["fits"]) != TYPE_ARRAY:
+			p.append("%s \"fits\" must be a list of NPC ids." % label)
 
 
 # Checks that touch several NPCs (run after every file is loaded).
@@ -339,6 +420,30 @@ func _validate_cross_references() -> void:
 			for npc_id in entry[1]:
 				if not _npcs.has(npc_id):
 					_err(_npc_files[id], "%s \"fits\" lists unknown NPC \"%s\"." % [entry[0], npc_id])
+		# A detail that narrows things down must include the owner (it can't point at the wrong person).
+		var with_details: Array = []
+		for obj in npc["objects"]:
+			with_details.append(["object \"%s\"" % obj.get("id"), obj.get("details", [])])
+		for t in npc.get("scene_traces", []):
+			with_details.append(["scene_trace \"%s\"" % t.get("id"), t.get("details", [])])
+		for c in npc["cover_ups"]:
+			with_details.append(["a cover-up at %s" % c.get("slot"), c.get("details", [])])
+		for entry in with_details:
+			_check_detail_fits(entry[1], id, entry[0], _npc_files[id])
+
+
+# Detail "fits" must name known NPCs and include the owner.
+func _check_detail_fits(details, owner: String, label: String, file_name: String) -> void:
+	if typeof(details) != TYPE_ARRAY:
+		return
+	for d in details:
+		if typeof(d) != TYPE_DICTIONARY or not d.has("fits") or typeof(d["fits"]) != TYPE_ARRAY:
+			continue
+		for npc_id in d["fits"]:
+			if not _npcs.has(npc_id):
+				_err(file_name, "%s detail \"%s\" lists unknown NPC \"%s\"." % [label, d.get("id"), npc_id])
+		if not d["fits"].has(owner):
+			_err(file_name, "%s detail \"%s\" must include \"%s\" in its fits." % [label, d.get("id"), owner])
 
 
 # Checks the "dialogue" section: known sections, lines with text + tag, placeholders.
@@ -481,6 +586,10 @@ func _validate_secret(secret) -> Array[String]:
 		if typeof(move) == TYPE_DICTIONARY and not _object_ids().has(move.get("object")):
 			p.append("suspicious moves_object uses unknown object \"%s\"." % move.get("object"))
 		_check_fits(event.get("fits", []), "suspicious", p)
+		if typeof(event.get("details")) == TYPE_ARRAY:
+			for d in event["details"]:
+				if typeof(d) == TYPE_DICTIONARY and d.has("fits"):
+					_check_fits(d["fits"], "suspicious detail \"%s\"" % d.get("id"), p)
 
 	if typeof(secret.get("reveal")) != TYPE_DICTIONARY:
 		p.append("missing \"reveal\" (where watching shows the innocent explanation).")
@@ -507,6 +616,10 @@ func _validate_secret(secret) -> Array[String]:
 			p.append("scene_trace needs { \"id\", \"text\", \"fits\" }.")
 		else:
 			_check_fits(t.get("fits", []), "scene_trace", p)
+			if t.has("spot"):
+				_check_spot(t["spot"], MURDER_LOCATION, "scene_trace", p)
+			if t.has("details"):
+				_validate_details(t["details"], "scene_trace", p)
 	return p
 
 

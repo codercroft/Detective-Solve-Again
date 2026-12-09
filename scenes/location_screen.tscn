@@ -64,6 +64,30 @@ layout_mode = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 10
 
+[node name="SearchBox" type="VBoxContainer" parent="Scroll/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SearchLabel" type="Label" parent="Scroll/VBox/SearchBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+
+[node name="SpotsRow" type="HFlowContainer" parent="Scroll/VBox/SearchBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="SearchResult" type="Label" parent="Scroll/VBox/SearchBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.4, 1)
+autowrap_mode = 3
+
 [node name="ItemsBox" type="VBoxContainer" parent="Scroll/VBox"]
 unique_name_in_owner = true
 visible = false
@@ -73,7 +97,7 @@ theme_override_constants/separation = 4
 [node name="ItemsLabel" type="Label" parent="Scroll/VBox/ItemsBox"]
 layout_mode = 2
 theme_type_variation = &"SmallLabel"
-text = "Objects and traces here (click to write one down):"
+text = "Objects and traces here (click to examine and write down):"
 
 [node name="ItemsRow" type="HFlowContainer" parent="Scroll/VBox/ItemsBox"]
 unique_name_in_owner = true

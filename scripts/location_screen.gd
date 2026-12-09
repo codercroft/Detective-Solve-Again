@@ -7,7 +7,8 @@ extends Control
 
 signal question_requested(npc_id: String, question_id: String)
 signal back_pressed
-signal item_pressed(key: String)                          # clicked an object / trace
+signal item_pressed(key: String)                          # clicked an object / trace (examine it)
+signal search_requested(spot_id: String)                  # clicked a search spot
 signal evidence_requested(npc_id: String, key: String)    # "Ask about..." chosen
 
 const SlotScene: PackedScene = preload("res://scenes/npc_slot.tscn")
@@ -23,6 +24,10 @@ var _idle_timer := Timer.new()
 @onready var empty_label: Label = %EmptyLabel
 @onready var witness_panel: PanelContainer = %WitnessPanel
 @onready var witness_label: Label = %WitnessLabel
+@onready var search_box: VBoxContainer = %SearchBox
+@onready var search_label: Label = %SearchLabel
+@onready var spots_row: HFlowContainer = %SpotsRow
+@onready var search_result: Label = %SearchResult
 @onready var items_box: VBoxContainer = %ItemsBox
 @onready var items_row: HFlowContainer = %ItemsRow
 @onready var portraits: HFlowContainer = %Portraits
@@ -65,6 +70,7 @@ func show_location(run: RunState) -> void:
 			slot.say_after(0.7 + i * 0.3, greeting, 5.0)
 		_slots[npc_id] = slot
 	_refresh_talk()
+	_refresh_search()
 	_refresh_items()
 	_idle_timer.start(randf_range(7.0, 11.0))
 
@@ -78,6 +84,7 @@ func show_answer(npc_id: String, text: String) -> void:
 ## Redraws the question buttons (greys out the ones already asked).
 func refresh() -> void:
 	_refresh_talk()
+	_refresh_search()
 	_refresh_items()
 
 
@@ -114,6 +121,24 @@ func _make_evidence_menu() -> MenuButton:
 	return menu
 
 
+# The search spots of this place and how many searches are left this visit.
+func _refresh_search() -> void:
+	_clear(spots_row)
+	var spots := GameData.get_search_spots(_run.chosen_location)
+	search_box.visible = not spots.is_empty()
+	search_label.text = "Search a spot (%d of %d searches left):" % [_run.searches_left, RunState.MAX_SEARCHES]
+	for spot in spots:
+		var spot_id := str(spot["id"])
+		var button := Button.new()
+		button.theme_type_variation = &"ItemButton"
+		button.text = str(spot["name"])
+		button.disabled = _run.searches_left <= 0 or _run.has_searched(spot_id)
+		button.pressed.connect(func(): search_requested.emit(spot_id))
+		spots_row.add_child(button)
+	search_result.text = _run.last_search_text
+	search_result.visible = _run.last_search_text != ""
+
+
 # Small clickable icons for the objects and traces at this place.
 func _refresh_items() -> void:
 	_clear(items_row)
@@ -147,9 +172,9 @@ func _make_item_button(item: Dictionary) -> Button:
 	button.add_theme_color_override("font_pressed_color", Color.WHITE)
 	if item["known"]:
 		button.modulate.a = 0.55  # already in the notebook
-		button.tooltip_text = "Already in your notebook."
+		button.tooltip_text = "Already in your notebook. Click to examine it again."
 	else:
-		button.tooltip_text = "Click to write this down."
+		button.tooltip_text = "Click to examine it and write it down."
 	button.pressed.connect(func(): item_pressed.emit(str(item["key"])))
 	return button
 

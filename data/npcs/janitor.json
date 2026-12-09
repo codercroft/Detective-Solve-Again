@@ -7,7 +7,16 @@
 		{
 			"id": "keycard",
 			"name": "Master Keycard",
-			"home": "lab"
+			"home": "lab",
+			"details": [
+				{
+					"id": "residue",
+					"text": "Mop-water residue clings to the card's edge.",
+					"fits": [
+						"janitor"
+					]
+				}
+			]
 		}
 	],
 	"routine": {
@@ -42,13 +51,23 @@
 			"fits": [
 				"janitor",
 				"butcher"
+			],
+			"spot": "bench",
+			"details": [
+				{
+					"id": "cleaner",
+					"text": "Fresh cleaner, the same brand as the janitor's trolley.",
+					"fits": [
+						"janitor"
+					]
+				}
 			]
 		},
 		{
 			"slot": "thu_evening",
 			"location": "laneway",
 			"seen": "Ivan slips the master keycard down a drain.",
-			"trace": "A wet keycard-sized scrape by the drain",
+			"trace": "A wet keycard-sized scrape by the back door drain",
 			"trace_lasts": 2,
 			"fits": [
 				"janitor",
@@ -57,7 +76,14 @@
 			"moves_object": {
 				"object": "keycard",
 				"to": "laneway"
-			}
+			},
+			"spot": "back_door",
+			"details": [
+				{
+					"id": "clip",
+					"text": "The scrape matches a lanyard clip."
+				}
+			]
 		}
 	],
 	"dialogue": {
@@ -229,6 +255,12 @@
 			"fits": [
 				"janitor",
 				"butcher"
+			],
+			"details": [
+				{
+					"id": "wax",
+					"text": "The water is grey with floor wax."
+				}
 			]
 		},
 		{
@@ -237,6 +269,15 @@
 			"fits": [
 				"janitor",
 				"newsstand"
+			],
+			"details": [
+				{
+					"id": "depth",
+					"text": "Deep, even scratches from a well-worn master key.",
+					"fits": [
+						"janitor"
+					]
+				}
 			]
 		}
 	],
